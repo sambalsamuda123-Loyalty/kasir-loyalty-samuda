@@ -68,11 +68,11 @@
     <div id="toastContainer" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 pointer-events-none max-w-sm w-[calc(100%-2rem)]"></div>
 
     <!-- HEADER UTAMA KASIR -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200 px-3 sm:px-6 py-3 shadow-2xs">
+    <header id="mainAppHeader" class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200 px-3 sm:px-6 py-3 shadow-2xs transition-all">
         <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
             <!-- Kiri: Tombol Menu Sidebar & Identitas Brand -->
             <div class="flex items-center gap-2.5 min-w-0">
-                <button type="button" onclick="toggleLeftSidebar()" aria-label="Buka Menu" class="p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-800 transition flex items-center justify-center shrink-0">
+                <button type="button" onclick="toggleLeftSidebar()" aria-label="Buka Menu" class="p-2.5 rounded-xl bg-stone-100/90 hover:bg-stone-200 active:scale-95 text-stone-800 transition flex items-center justify-center shrink-0">
                     <i data-lucide="menu" class="w-5 h-5"></i>
                 </button>
                 <div onclick="switchTab('beranda')" class="flex items-center gap-2.5 cursor-pointer min-w-0">
@@ -84,26 +84,27 @@
                             Warung Sambal Samuda Nusantara
                         </h1>
                         <div class="flex items-center gap-2">
-                            <p class="text-[11px] font-semibold text-stone-500 truncate">
+                            <p id="headerSubTagline" class="text-[11px] font-semibold text-stone-500 truncate">
                                 Sistem Loyalty &amp; Stempel Kasir
                             </p>
-                            <span id="cloudSyncBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold shrink-0">
+                            <button type="button" onclick="event.stopPropagation(); forceSyncFromCloud();" id="cloudSyncBadge" title="Klik untuk sinkronisasi ulang dari database" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold shrink-0 hover:opacity-85 transition">
                                 <span id="cloudSyncDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                 <span id="cloudSyncText">Cloud Sync Aktif</span>
-                            </span>
+                            </button>
                         </div>
                     </div>
                 </div>
             </div>
-
-            <!-- Kanan: Pemilih Cabang Aktif -->
+            <!-- Kanan: Cabang Aktif & Tombol Ganti/Keluar Cabang -->
             <div class="flex items-center gap-2 shrink-0">
-                <div class="hidden sm:flex items-center gap-1.5 text-xs font-bold text-stone-500">
-                    <i data-lucide="store" class="w-3.5 h-3.5 text-chili-600"></i>
-                    <span>Cabang:</span>
+                <div class="inline-flex items-center gap-1.5 bg-stone-100/90 border border-stone-200 text-stone-800 text-xs sm:text-sm font-bold rounded-xl px-2.5 sm:px-3 py-2 max-w-[165px] sm:max-w-[230px]">
+                    <i data-lucide="store" class="w-3.5 h-3.5 text-chili-600 shrink-0"></i>
+                    <span id="headerActiveBranchLabel" class="truncate">Cabang Pusat Samuda</span>
                 </div>
-                <select id="activeBranchSelect" onchange="handleActiveBranchChange(this.value)" class="bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-800 text-xs sm:text-sm font-bold rounded-xl px-2.5 sm:px-3 py-2 focus:outline-none focus:ring-2 focus:ring-chili-500 transition max-w-[140px] sm:max-w-[210px] truncate">
-                </select>
+                <button type="button" onclick="openBranchLoginModal(true)" title="Ganti / Kunci Cabang" class="p-2 rounded-xl bg-stone-100/90 hover:bg-chili-50 hover:text-chili-700 border border-stone-200 text-stone-700 transition flex items-center gap-1.5 text-xs font-extrabold shrink-0">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Ganti Cabang</span>
+                </button>
             </div>
         </div>
     </header>
@@ -112,11 +113,11 @@
     <div id="leftSidebarBackdrop" onclick="closeLeftSidebar()" class="fixed inset-0 z-40 bg-stone-950/50 backdrop-blur-xs hidden transition-opacity"></div>
     <aside id="leftSidebar" class="fixed top-0 left-0 bottom-0 z-50 w-72 bg-white border-r border-stone-200 shadow-2xl transform -translate-x-full transition-transform duration-200 ease-out flex flex-col">
         <div class="p-4 border-b border-stone-200 flex items-center justify-between bg-gradient-to-r from-chili-700 to-chili-600 text-white">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-lg">🔥</div>
-                <div>
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div id="sidebarBrandLogo" class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-lg overflow-hidden shrink-0">🔥</div>
+                <div class="min-w-0">
                     <p class="text-xs font-bold text-chili-100 uppercase tracking-wider">Menu Kasir</p>
-                    <p class="text-sm font-extrabold leading-tight">Sambal Samuda</p>
+                    <p id="sidebarBrandTitle" class="text-sm font-extrabold leading-tight truncate">Sambal Samuda</p>
                 </div>
             </div>
             <button type="button" onclick="closeLeftSidebar()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
@@ -152,14 +153,21 @@
                         <i data-lucide="settings" class="w-4 h-4 text-stone-700 shrink-0"></i>
                         <span>Pengaturan Admin</span>
                     </span>
-                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-stone-800 text-white">PIN</span>
+                    <i data-lucide="lock" class="w-3.5 h-3.5 text-stone-400"></i>
                 </button>
             </div>
         </nav>
 
-        <div class="p-3.5 border-t border-stone-200 bg-stone-50 text-[11px] text-stone-500">
-            <p class="font-bold text-stone-700">Firebase Firestore Cloud</p>
-            <p>Sinkronisasi real-time antar cabang &amp; perangkat.</p>
+        <div class="p-3.5 border-t border-stone-200 bg-stone-50 text-[11px] text-stone-500 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="font-bold text-stone-700 truncate" id="sidebarBranchName">Cabang Pusat Samuda</p>
+                    <p class="text-[10px] text-stone-400">Firebase Firestore Cloud</p>
+                </div>
+                <button type="button" onclick="logoutBranchSession()" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-extrabold shrink-0 transition">
+                    Keluar
+                </button>
+            </div>
         </div>
     </aside>
 
@@ -196,12 +204,13 @@
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-stone-200 shadow-2xs">
                     <div class="flex items-center justify-between mb-1.5">
-                        <span class="text-[11px] font-extrabold text-stone-400 uppercase">Total Member</span>
+                        <span id="statLabelMembers" class="text-[11px] font-extrabold text-stone-400 uppercase">Member Cabang</span>
                         <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
                             <i data-lucide="users" class="w-3.5 h-3.5"></i>
                         </span>
                     </div>
                     <p id="statTotalMembers" class="text-xl sm:text-2xl font-extrabold text-stone-900">0</p>
+                    <p id="statGlobalMembersHint" class="text-[10px] font-bold text-stone-400 mt-0.5">Terdaftar di cabang ini</p>
                 </div>
 
                 <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-stone-200 shadow-2xs">
@@ -212,27 +221,46 @@
                         </span>
                     </div>
                     <p id="statEligibleRewards" class="text-xl sm:text-2xl font-extrabold text-amber-600">0</p>
+                    <p class="text-[10px] font-bold text-stone-400 mt-0.5">Member siap tukar</p>
                 </div>
 
                 <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-stone-200 shadow-2xs">
                     <div class="flex items-center justify-between mb-1.5">
-                        <span class="text-[11px] font-extrabold text-stone-400 uppercase">Transaksi</span>
+                        <span id="statLabelTx" class="text-[11px] font-extrabold text-stone-400 uppercase">Trx Cabang</span>
                         <span class="w-7 h-7 rounded-lg bg-chili-50 text-chili-600 flex items-center justify-center">
                             <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
                         </span>
                     </div>
                     <p id="statTotalTransactions" class="text-xl sm:text-2xl font-extrabold text-stone-900">0</p>
+                    <p id="statGlobalTxHint" class="text-[10px] font-bold text-stone-400 mt-0.5">Transaksi cabang ini</p>
                 </div>
 
                 <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-stone-200 shadow-2xs">
                     <div class="flex items-center justify-between mb-1.5">
-                        <span class="text-[11px] font-extrabold text-stone-400 uppercase">Tukar Hadiah</span>
+                        <span id="statLabelRedeemed" class="text-[11px] font-extrabold text-stone-400 uppercase">Tukar Hadiah</span>
                         <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
                             <i data-lucide="award" class="w-3.5 h-3.5"></i>
                         </span>
                     </div>
                     <p id="statTotalRedeemed" class="text-xl sm:text-2xl font-extrabold text-blue-600">0</p>
+                    <p id="statGlobalRedeemedHint" class="text-[10px] font-bold text-stone-400 mt-0.5">Penukaran cabang ini</p>
                 </div>
+            </div>
+
+            <!-- Ringkasan Per Cabang (Khusus Cabang Pusat Samuda = Database Semua Cabang) -->
+            <div id="centralBranchBreakdownCard" class="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-xl bg-chili-50 text-chili-600 flex items-center justify-center">
+                            <i data-lucide="store" class="w-4 h-4"></i>
+                        </span>
+                        <div>
+                            <h3 class="text-xs sm:text-sm font-extrabold text-stone-900">Rekap Database Semua Cabang (Cabang Pusat)</h3>
+                            <p class="text-[11px] text-stone-400">Rincian member terdaftar, transaksi &amp; tukar hadiah tiap outlet</p>
+                        </div>
+                    </div>
+                </div>
+                <div id="branchBreakdownGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
             </div>
 
             <!-- Grid Kotak Menu Operasional Kasir -->
@@ -503,13 +531,13 @@
         <section id="tab-database" class="hidden max-w-4xl mx-auto space-y-3.5">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" onclick="switchTab('beranda')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-xs font-extrabold text-stone-700 shadow-2xs transition">
-                    <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-blue-600"></i>
+                    <i data-lucide="arrow-left" class="w-4 h-4 text-blue-600"></i>
                     <span>Kembali ke Beranda</span>
                 </button>
-                <span class="text-xs font-extrabold text-stone-500">Data &amp; Riwayat</span>
+                <span class="text-xs font-bold text-stone-400">Data &amp; Riwayat</span>
             </div>
 
-            <!-- Bar Kontrol Terpadu: Sub-Tab Segmented + Pencarian Cepat -->
+            <!-- Bar Kontrol Terpadu: Sub-Tab Segmented + Filter Cabang + Pencarian Cepat -->
             <div class="bg-white p-2.5 rounded-2xl border border-stone-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div class="grid grid-cols-3 sm:flex gap-1 bg-stone-100 p-1 rounded-xl">
                     <button type="button" id="dbSubBtnMembers" onclick="switchDatabaseSubTab('members')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-stone-900 shadow-2xs transition">
@@ -523,9 +551,15 @@
                     </button>
                 </div>
 
-                <div class="relative sm:w-56">
-                    <i data-lucide="search" class="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                    <input type="text" id="dbUnifiedFilterInput" oninput="renderDatabaseTab()" placeholder="Filter data..." class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs font-bold text-stone-800 outline-none focus:border-blue-500">
+                <div class="flex items-center gap-2">
+                    <select id="dbBranchScopeSelect" onchange="renderDatabaseTab()" class="px-2.5 py-1.5 rounded-xl bg-stone-100 border border-stone-200 text-xs font-extrabold text-stone-800 outline-none focus:border-blue-500">
+                        <option value="ALL">Semua Cabang (Pusat)</option>
+                        <option value="ACTIVE">Cabang Aktif</option>
+                    </select>
+                    <div class="relative flex-1 sm:w-48">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="dbUnifiedFilterInput" oninput="renderDatabaseTab()" placeholder="Filter data..." class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs font-bold text-stone-800 outline-none focus:border-blue-500">
+                    </div>
                 </div>
             </div>
 
@@ -535,7 +569,7 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-stone-50/80 border-b border-stone-200 text-[10px] font-extrabold uppercase tracking-wider text-stone-400">
-                                <th class="py-2.5 px-3.5">Pelanggan</th>
+                                <th class="py-2.5 px-3.5">Pelanggan &amp; Cabang Asal</th>
                                 <th class="py-2.5 px-3">Tanggal Join</th>
                                 <th class="py-2.5 px-3">Stempel</th>
                                 <th class="py-2.5 px-3 text-right">Transaksi &amp; Belanja</th>
@@ -637,7 +671,10 @@
             <!-- SUB-TAB 2: LOGO & DESAIN KARTU -->
             <div id="settings-sub-branding" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div class="lg:col-span-7 bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
-                    <h3 class="text-sm font-extrabold text-stone-900">Identitas &amp; Warna Kartu Loyalty</h3>
+                    <div>
+                        <h3 class="text-sm font-extrabold text-stone-900">Identitas, Logo, Headbar &amp; Menu Login Utama</h3>
+                        <p class="text-[11px] text-stone-500 mt-0.5">Semua gambar otomatis dikompresi ringan agar hemat penyimpanan database cloud.</p>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
                             <label class="block text-xs font-extrabold text-stone-700 mb-1">Nama Usaha / Warung</label>
@@ -657,21 +694,50 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-stone-100">
-                        <div>
-                            <label class="block text-xs font-extrabold text-stone-700 mb-1">Unggah Logo (Opsional)</label>
-                            <input type="file" accept="image/*" onchange="handleBrandingImageUpload(event, 'logoDataUrl')" class="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-stone-100 file:font-bold">
-                            <button type="button" onclick="clearBrandingAsset('logoDataUrl')" class="text-[11px] text-red-600 font-bold mt-1 block">Hapus Logo</button>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-stone-100">
+                        <!-- 1. Logo Usaha -->
+                        <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-extrabold text-stone-800">1. Gambar Logo Usaha</label>
+                                <button type="button" onclick="clearBrandingAsset('logoDataUrl')" class="text-[11px] text-red-600 font-bold hover:underline">Reset</button>
+                            </div>
+                            <div id="previewBoxLogo" class="h-14 rounded-xl bg-white border border-stone-200 flex items-center justify-center overflow-hidden text-xl">🔥</div>
+                            <input type="file" accept="image/*" onchange="handleBrandingImageUpload(event, 'logoDataUrl')" class="w-full text-[11px] file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-stone-200 file:text-stone-800 file:font-bold">
                         </div>
-                        <div>
-                            <label class="block text-xs font-extrabold text-stone-700 mb-1">Unggah Background Kartu</label>
-                            <input type="file" accept="image/*" onchange="handleBrandingImageUpload(event, 'cardBgDataUrl')" class="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-stone-100 file:font-bold">
-                            <button type="button" onclick="clearBrandingAsset('cardBgDataUrl')" class="text-[11px] text-red-600 font-bold mt-1 block">Hapus Background</button>
+
+                        <!-- 2. Gambar Headbar -->
+                        <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-extrabold text-stone-800">2. Gambar Latar Headbar</label>
+                                <button type="button" onclick="clearBrandingAsset('headerBgDataUrl')" class="text-[11px] text-red-600 font-bold hover:underline">Reset</button>
+                            </div>
+                            <div id="previewBoxHeaderBg" class="h-14 rounded-xl bg-white border border-stone-200 flex items-center justify-center overflow-hidden text-[11px] font-bold text-stone-400">Standar Putih</div>
+                            <input type="file" accept="image/*" onchange="handleBrandingImageUpload(event, 'headerBgDataUrl')" class="w-full text-[11px] file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-stone-200 file:text-stone-800 file:font-bold">
+                        </div>
+
+                        <!-- 3. Gambar Menu Login Utama -->
+                        <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-extrabold text-stone-800">3. Gambar Menu Login Utama</label>
+                                <button type="button" onclick="clearBrandingAsset('loginBgDataUrl')" class="text-[11px] text-red-600 font-bold hover:underline">Reset</button>
+                            </div>
+                            <div id="previewBoxLoginBg" class="h-14 rounded-xl bg-stone-900 border border-stone-200 flex items-center justify-center overflow-hidden text-[11px] font-bold text-stone-300">Latar Gelap Default</div>
+                            <input type="file" accept="image/*" onchange="handleBrandingImageUpload(event, 'loginBgDataUrl')" class="w-full text-[11px] file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-stone-200 file:text-stone-800 file:font-bold">
+                        </div>
+
+                        <!-- 4. Background Kartu Loyalty -->
+                        <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-extrabold text-stone-800">4. Background Kartu Stempel</label>
+                                <button type="button" onclick="clearBrandingAsset('cardBgDataUrl')" class="text-[11px] text-red-600 font-bold hover:underline">Reset</button>
+                            </div>
+                            <div id="previewBoxCardBg" class="h-14 rounded-xl bg-gradient-to-r from-chili-800 to-amber-600 border border-stone-200 flex items-center justify-center overflow-hidden text-[11px] font-bold text-white">Gradasi Warna Kartu</div>
+                            <input type="file" accept="image/*" onchange="handleBrandingImageUpload(event, 'cardBgDataUrl')" class="w-full text-[11px] file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-stone-200 file:text-stone-800 file:font-bold">
                         </div>
                     </div>
 
                     <button type="button" onclick="saveBrandingSettings()" class="px-5 py-2.5 rounded-xl bg-chili-600 hover:bg-chili-500 text-white text-xs font-extrabold transition">
-                        Simpan Tampilan Kartu
+                        Simpan Semua Tampilan &amp; Gambar
                     </button>
                 </div>
 
@@ -718,16 +784,20 @@
             <!-- SUB-TAB 4: CABANG & PIN ADMIN -->
             <div id="settings-sub-branches" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
-                    <h3 class="text-sm font-extrabold text-stone-900">Kelola Daftar Cabang</h3>
-                    <div class="flex gap-2">
-                        <input type="text" id="newBranchNameInput" placeholder="Nama cabang baru..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs sm:text-sm font-bold">
-                        <button type="button" onclick="addNewBranch()" class="px-4 py-2.5 rounded-xl bg-stone-900 text-white text-xs font-extrabold">Tambah</button>
+                    <div>
+                        <h3 class="text-sm font-extrabold text-stone-900">Kelola Daftar &amp; PIN Setiap Cabang</h3>
+                        <p class="text-[11px] text-stone-500 mt-0.5">Setiap cabang memiliki PIN login kasir berbeda.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <input type="text" id="newBranchNameInput" placeholder="Nama cabang baru..." class="sm:col-span-6 px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs sm:text-sm font-bold">
+                        <input type="text" inputmode="numeric" id="newBranchPinInput" maxlength="6" placeholder="PIN (4-6 digit)" class="sm:col-span-3 px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs sm:text-sm font-mono font-bold text-center">
+                        <button type="button" onclick="addNewBranch()" class="sm:col-span-3 px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-extrabold transition">Tambah</button>
                     </div>
                     <div id="settingsBranchesList" class="space-y-2"></div>
                 </div>
 
                 <div class="bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
-                    <h3 class="text-sm font-extrabold text-stone-900">Keamanan PIN &amp; Reset Demo</h3>
+                    <h3 class="text-sm font-extrabold text-stone-900">Keamanan PIN Admin &amp; Reset Demo</h3>
                     <div class="flex gap-2">
                         <input type="password" id="newAdminPinInput" maxlength="6" placeholder="PIN Admin baru (4-6 digit)" class="flex-1 px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs sm:text-sm font-mono font-bold">
                         <button type="button" onclick="saveNewAdminPin()" class="px-4 py-2.5 rounded-xl bg-chili-600 text-white text-xs font-extrabold">Ganti PIN</button>
@@ -740,44 +810,71 @@
                 </div>
             </div>
 
-            <!-- SUB-TAB 5: KELOLA & HAPUS DATABASE MEMBER -->
+            <!-- SUB-TAB 5: KELOLA & HAPUS MEMBER -->
             <div id="settings-sub-members" class="hidden bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h3 class="text-sm font-extrabold text-stone-900">Kelola &amp; Hapus Database Member</h3>
-                        <p class="text-xs text-stone-500">Admin dapat menyesuaikan stempel (+ / -) atau menghapus member secara permanen.</p>
+                        <h3 class="text-sm font-extrabold text-stone-900">Kelola Database &amp; Stempel Member</h3>
+                        <p class="text-xs text-stone-500">Tambah/kurangi stempel secara manual atau hapus member dari database.</p>
                     </div>
-                    <input type="text" id="adminMemberSearchInput" oninput="renderAdminMemberDatabase()" placeholder="Cari ID / Nama / WA..." class="px-3.5 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-bold sm:w-64">
+                    <input type="text" id="adminMemberSearchInput" oninput="renderAdminMemberDatabase()" placeholder="Cari nama, ID, atau WA..." class="sm:w-64 px-3.5 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-bold outline-none focus:border-chili-500">
                 </div>
 
-                <!-- Banner Konfirmasi Hapus Inline (Tanpa confirm()) -->
-                <div id="adminDeleteConfirmBar" class="hidden p-3.5 rounded-2xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div id="adminDeleteConfirmBar" class="hidden p-3.5 rounded-2xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <p id="adminDeleteConfirmText" class="text-xs font-extrabold text-red-800"></p>
-                    <div class="flex gap-2 shrink-0">
-                        <button type="button" onclick="confirmDeleteMember()" class="px-3.5 py-1.5 rounded-xl bg-red-600 text-white text-xs font-extrabold">Ya, Hapus Permanen</button>
-                        <button type="button" onclick="cancelDeleteMember()" class="px-3.5 py-1.5 rounded-xl bg-white border border-stone-300 text-stone-700 text-xs font-extrabold">Batal</button>
+                    <div class="flex items-center gap-2 self-end sm:self-auto">
+                        <button type="button" onclick="cancelDeleteMember()" class="px-3 py-1.5 rounded-xl bg-white border border-stone-200 text-xs font-extrabold text-stone-700">Batal</button>
+                        <button type="button" onclick="confirmDeleteMember()" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-extrabold text-white">Ya, Hapus Permanen</button>
                     </div>
                 </div>
 
-                <div id="adminMemberDatabaseList" class="space-y-2.5"></div>
+                <div id="adminMemberDatabaseList" class="space-y-2"></div>
             </div>
         </section>
     </main>
 
-    <!-- MODAL PIN ADMIN -->
-    <div id="adminPinModal" class="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-extrabold text-stone-900">Verifikasi PIN Admin</h3>
-                <button type="button" onclick="closeAdminPinModal()" class="p-1.5 rounded-xl bg-stone-100 text-stone-500 hover:text-stone-800">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+    <!-- MODAL LOGIN KASIR PER CABANG (WAJIB LOGIN SEBELUM OPERASIONAL) -->
+    <div id="branchLoginModal" class="fixed inset-0 z-[70] bg-stone-950/85 backdrop-blur-md flex items-center justify-center p-4 bg-cover bg-center transition-all">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-stone-200">
+            <!-- Banner Atas Menu Login Utama -->
+            <div id="branchLoginBannerHeader" class="h-28 bg-gradient-to-r from-chili-800 via-chili-700 to-amber-600 bg-cover bg-center relative flex items-end p-5">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent"></div>
+                <div class="relative z-10 w-full flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div id="branchLoginLogoBox" class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-xs border border-white/25 text-white flex items-center justify-center text-xl shadow-md shrink-0 overflow-hidden">
+                            🔥
+                        </div>
+                        <div class="min-w-0 text-white">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 block">Akses Kasir Outlet</span>
+                            <h3 id="branchLoginBrandTitle" class="text-base sm:text-lg font-extrabold leading-tight truncate">Warung Sambal Samuda Nusantara</h3>
+                        </div>
+                    </div>
+                    <button type="button" id="closeBranchLoginBtn" onclick="closeBranchLoginModal()" class="hidden p-2 rounded-xl bg-black/40 hover:bg-black/60 text-white transition shrink-0">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
             </div>
-            <p class="text-xs text-stone-500">Masukkan PIN untuk membuka Pengaturan Admin (Default: <span class="font-mono font-bold text-stone-800">1234</span>).</p>
-            <input type="password" id="adminPinInput" maxlength="6" onkeydown="if(event.key==='Enter') verifyAdminPin()" placeholder="••••" class="w-full py-3 px-4 rounded-2xl bg-stone-100 border border-stone-200 text-center text-2xl font-mono font-extrabold tracking-widest outline-none focus:border-chili-600">
-            <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="closeAdminPinModal()" class="py-2.5 rounded-xl bg-stone-100 text-stone-700 text-xs font-extrabold">Batal</button>
-                <button type="button" onclick="verifyAdminPin()" class="py-2.5 rounded-xl bg-stone-900 text-white text-xs font-extrabold">Masuk Admin</button>
+
+            <div class="p-6 sm:p-7 space-y-5">
+                <div class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-extrabold text-stone-700 mb-1.5">1. Pilih Cabang Kasir</label>
+                        <select id="loginBranchSelect" onchange="onLoginBranchSelectChange()" class="w-full px-4 py-3 rounded-2xl bg-stone-50 border border-stone-200 focus:bg-white focus:border-chili-600 text-sm font-extrabold text-stone-900 outline-none transition"></select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold text-stone-700 mb-1.5">2. Masukkan PIN Cabang</label>
+                        <input type="password" inputmode="numeric" id="branchLoginPinInput" maxlength="6" onkeydown="if(event.key==='Enter') verifyBranchLogin()" placeholder="••••" class="w-full py-3.5 px-4 rounded-2xl bg-stone-100 border border-stone-200 focus:bg-white focus:border-chili-600 text-center text-2xl font-mono font-extrabold tracking-widest outline-none transition">
+                        <p id="branchLoginHintText" class="text-[11px] text-stone-400 mt-1.5 text-center">
+                            PIN Default: Pusat (<span class="font-mono font-bold text-stone-600">1111</span>) • Sampit (<span class="font-mono font-bold text-stone-600">2222</span>) • Palangka (<span class="font-mono font-bold text-stone-600">3333</span>)
+                        </p>
+                    </div>
+                </div>
+
+                <button type="button" onclick="verifyBranchLogin()" class="w-full py-3.5 px-4 rounded-2xl bg-chili-600 hover:bg-chili-500 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg shadow-chili-600/25 flex items-center justify-center gap-2 transition">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Masuk ke Kasir Cabang</span>
+                </button>
             </div>
         </div>
     </div>
@@ -812,6 +909,30 @@
                     <span>Buka WhatsApp</span>
                 </a>
             </div>
+        </div>
+    </div>
+
+    <!-- MODAL PIN PENGATURAN ADMIN -->
+    <div id="adminPinModal" class="fixed inset-0 z-[65] bg-stone-950/70 backdrop-blur-xs hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-stone-900 text-white flex items-center justify-center">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-sm font-extrabold text-stone-900">Verifikasi PIN Admin</h3>
+                        <p class="text-[11px] text-stone-500">Default PIN: <span class="font-mono font-bold">1234</span></p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAdminPinModal()" class="p-1.5 rounded-xl bg-stone-100 text-stone-500 hover:text-stone-800">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <input type="password" inputmode="numeric" id="adminPinInput" maxlength="6" onkeydown="if(event.key==='Enter') verifyAdminPin()" placeholder="••••" class="w-full py-3.5 px-4 rounded-2xl bg-stone-100 border border-stone-200 focus:bg-white focus:border-chili-600 text-center text-2xl font-mono font-extrabold tracking-widest outline-none">
+            <button type="button" onclick="verifyAdminPin()" class="w-full py-3 rounded-2xl bg-chili-600 hover:bg-chili-500 text-white text-xs sm:text-sm font-extrabold transition">
+                Buka Pengaturan Admin
+            </button>
         </div>
     </div>
 
@@ -852,7 +973,7 @@
             if (!badge || !dot || !text) return;
 
             text.textContent = label;
-            badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-extrabold shrink-0';
+            badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-extrabold shrink-0 hover:opacity-85 transition';
             dot.className = 'w-1.5 h-1.5 rounded-full';
 
             if (status === 'syncing') {
@@ -871,6 +992,7 @@
         /* STATE LOKAL + SINKRONISASI CLOUD                                    */
         /* =================================================================== */
         const STORAGE_KEY = 'samuda_loyalty_kasir_v5';
+        const BRANCH_SESSION_KEY = 'samuda_active_branch_session_v1';
 
         const DEFAULT_WA_TEMPLATES = {
             tx: `🔥 *{BRAND_NAME}*\nHalo Kak *{MEMBER_NAME}* ({MEMBER_ID}),\nTerima kasih telah berbelanja di *{BRANCH}*!\n\n🧾 Nominal: *{AMOUNT}*\n⭐ Stempel Baru: *+{EARNED_STAMPS} Stempel*\n📊 Total Stempel: *{CURRENT_STAMPS}/{TARGET_STAMPS}*\n{STAMP_GRID}\n{CLAIM_INFO}\nSimpan pesan ini sebagai bukti stempel digital Anda.`,
@@ -903,11 +1025,19 @@
                     cardColorPrimary: '#991b1b',
                     cardColorSecondary: '#d97706',
                     logoDataUrl: '',
+                    headerBgDataUrl: '',
+                    loginBgDataUrl: '',
                     cardBgDataUrl: '',
                     branches: ['Cabang Pusat Samuda', 'Cabang Sampit Kota', 'Cabang Palangka Raya'],
+                    branchPins: {
+                        'Cabang Pusat Samuda': '1111',
+                        'Cabang Sampit Kota': '2222',
+                        'Cabang Palangka Raya': '3333'
+                    },
                     rewardMenus: [
-                        { id: 'RWD-1', icon: '🥤', name: 'Gratis Es Teh Jumbo / Sambal Ekstra', stampsRequired: 5 },
-                        { id: 'RWD-2', icon: '🍗', name: 'Gratis Paket Ayam Penyet + Es Teh', stampsRequired: 10 }
+                        { id: 'RWD-1', icon: '🍗', name: 'Paket Ayam Kampung Sambal Samuda', stampsRequired: 10 },
+                        { id: 'RWD-2', icon: '🐟', name: 'Paket Nila Bakar Sambal Terasi', stampsRequired: 8 },
+                        { id: 'RWD-3', icon: '🧋', name: 'Es Teh Manis Jumbo / Jeruk Peras', stampsRequired: 5 }
                     ],
                     waTemplates: { ...DEFAULT_WA_TEMPLATES }
                 },
@@ -916,131 +1046,139 @@
                         id: 'SMD-1001',
                         name: 'Rina Marlina',
                         phone: '6281255443322',
-                        stamps: 8,
-                        totalTransactions: 4,
-                        totalSpend: 400000,
+                        stamps: 10,
+                        totalTransactions: 6,
+                        totalSpend: 520000,
                         totalRedeemed: 1,
-                        joinDate: '12 Okt 2026',
+                        joinDate: '12 Jan 2026',
                         branch: 'Cabang Pusat Samuda',
-                        claimCode: 'R4K92NAX'
+                        claimCode: 'RINA84K2'
                     },
                     {
                         id: 'SMD-1002',
                         name: 'Ahmad Fauzi',
-                        phone: '6285299887766',
-                        stamps: 10,
-                        totalTransactions: 6,
-                        totalSpend: 550000,
-                        totalRedeemed: 1,
-                        joinDate: '03 Nov 2026',
+                        phone: '6285249118877',
+                        stamps: 7,
+                        totalTransactions: 4,
+                        totalSpend: 365000,
+                        totalRedeemed: 0,
+                        joinDate: '03 Feb 2026',
                         branch: 'Cabang Sampit Kota',
-                        claimCode: '9M3P7AHD'
+                        claimCode: ''
                     },
                     {
                         id: 'SMD-1003',
-                        name: 'Siti Aminah',
-                        phone: '6281344556677',
-                        stamps: 3,
+                        name: 'Siti Rahmah',
+                        phone: '6281348902211',
+                        stamps: 4,
                         totalTransactions: 2,
-                        totalSpend: 150000,
+                        totalSpend: 210000,
                         totalRedeemed: 0,
-                        joinDate: '28 Nov 2026',
+                        joinDate: '19 Feb 2026',
                         branch: 'Cabang Pusat Samuda',
                         claimCode: ''
                     }
                 ],
                 transactions: [
                     {
-                        id: 'TX-9001',
-                        memberId: 'SMD-1002',
-                        memberName: 'Ahmad Fauzi',
-                        amount: 100000,
-                        earnedStamps: 2,
-                        branch: 'Cabang Sampit Kota',
-                        timestamp: '09 Des 2026 13:20'
-                    },
-                    {
-                        id: 'TX-9002',
+                        id: 'TX-90012',
                         memberId: 'SMD-1001',
                         memberName: 'Rina Marlina',
+                        amount: 100000,
+                        earnedStamps: 2,
+                        branch: 'Cabang Pusat Samuda',
+                        timestamp: '10 Des 2026 12:15'
+                    },
+                    {
+                        id: 'TX-90011',
+                        memberId: 'SMD-1002',
+                        memberName: 'Ahmad Fauzi',
                         amount: 150000,
                         earnedStamps: 3,
-                        branch: 'Cabang Pusat Samuda',
-                        timestamp: '09 Des 2026 18:45'
+                        branch: 'Cabang Sampit Kota',
+                        timestamp: '09 Des 2026 19:40'
                     }
                 ],
                 rewardLogs: [
                     {
-                        id: 'CLM-501',
+                        id: 'CLM-4012',
                         memberId: 'SMD-1001',
                         memberName: 'Rina Marlina',
-                        rewardName: 'Gratis Es Teh Jumbo / Sambal Ekstra',
-                        stampsUsed: 5,
-                        claimCode: '7R5K9LMN',
+                        rewardName: 'Paket Ayam Kampung Sambal Samuda',
+                        stampsUsed: 10,
+                        claimCode: 'RINA19X4',
                         branch: 'Cabang Pusat Samuda',
-                        timestamp: '01 Des 2026 12:15'
+                        timestamp: '28 Nov 2026 13:20'
                     }
                 ]
             };
         }
 
-        function mergeWithDefaultState(rawObj) {
+        function mergeWithDefaultState(raw) {
             const def = createDefaultState();
-            const parsed = rawObj || {};
-            const merged = {
-                ...def,
-                ...parsed,
-                settings: {
-                    ...def.settings,
-                    ...(parsed.settings || {}),
-                    waTemplates: {
-                        ...DEFAULT_WA_TEMPLATES,
-                        ...((parsed.settings && parsed.settings.waTemplates) || {})
-                    }
+            if (!raw || typeof raw !== 'object') return def;
+
+            const mergedSettings = {
+                ...def.settings,
+                ...(raw.settings || {}),
+                branchPins: {
+                    ...def.settings.branchPins,
+                    ...((raw.settings && raw.settings.branchPins) || {})
+                },
+                waTemplates: {
+                    ...DEFAULT_WA_TEMPLATES,
+                    ...((raw.settings && raw.settings.waTemplates) || {})
                 }
             };
-            if (!Array.isArray(merged.settings.rewardMenus) || merged.settings.rewardMenus.length === 0) {
-                merged.settings.rewardMenus = def.settings.rewardMenus;
+
+            if (!Array.isArray(mergedSettings.branches) || mergedSettings.branches.length === 0) {
+                mergedSettings.branches = [...def.settings.branches];
             }
-            if (!Array.isArray(merged.members)) merged.members = def.members;
-            if (!Array.isArray(merged.transactions)) merged.transactions = def.transactions;
-            if (!Array.isArray(merged.rewardLogs)) merged.rewardLogs = def.rewardLogs;
-            if (merged.activeTab === 'settings') {
-                merged.activeTab = 'beranda';
+            if (!Array.isArray(mergedSettings.rewardMenus) || mergedSettings.rewardMenus.length === 0) {
+                mergedSettings.rewardMenus = [...def.settings.rewardMenus];
             }
-            return merged;
+
+            return {
+                activeTab: raw.activeTab && raw.activeTab !== 'settings' ? raw.activeTab : 'beranda',
+                activeBranch: raw.activeBranch || mergedSettings.branches[0],
+                adminPin: raw.adminPin || '1234',
+                updatedAt: raw.updatedAt || Date.now(),
+                settings: mergedSettings,
+                members: Array.isArray(raw.members) ? raw.members : def.members,
+                transactions: Array.isArray(raw.transactions) ? raw.transactions : def.transactions,
+                rewardLogs: Array.isArray(raw.rewardLogs) ? raw.rewardLogs : def.rewardLogs
+            };
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    return mergeWithDefaultState(JSON.parse(saved));
+                }
+            } catch (e) {}
+            return createDefaultState();
         }
 
         let appState = loadState();
         let selectedMemberId = null;
         let lastRegisteredMemberId = null;
         let isAdminUnlocked = false;
+        let isBranchAuthenticated = false;
+        let canCloseBranchModal = false;
+        let isProcessingTx = false;
         let activeDbSubTab = 'members';
         let activeSettingsSubTab = 'rules';
         let activeWaTextareaId = 'setWaTxTemplate';
         let pendingDeleteMemberId = null;
-        let isProcessingTx = false;
 
-        function loadState() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return createDefaultState();
-                return mergeWithDefaultState(JSON.parse(raw));
-            } catch (e) {
-                return createDefaultState();
-            }
-        }
-
-        function saveState(pushToCloud = true) {
+        function saveState(syncToCloud = true) {
             appState.updatedAt = Date.now();
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            } catch (e) {
-                showToast('Penyimpanan lokal penuh. Hapus gambar latar yang terlalu besar.', 'error');
-            }
+            } catch (e) {}
 
-            if (pushToCloud && firestoreDocRef && !isApplyingRemoteSnapshot) {
-                setCloudSyncStatus('syncing', 'Menyimpan Cloud...');
+            if (syncToCloud && firestoreDocRef && !isApplyingRemoteSnapshot) {
                 const payload = {
                     adminPin: appState.adminPin,
                     updatedAt: appState.updatedAt,
@@ -1049,14 +1187,46 @@
                     transactions: appState.transactions,
                     rewardLogs: appState.rewardLogs
                 };
+                const jsonSize = JSON.stringify(payload).length;
+                if (jsonSize > 950000) {
+                    showToast('Ukuran data mendekati batas cloud (1MB). Kurangi ukuran gambar di Pengaturan.', 'error');
+                    return;
+                }
+                setCloudSyncStatus('syncing', 'Menyimpan...');
                 firestoreDocRef.set(payload, { merge: true })
-                    .then(() => {
-                        setCloudSyncStatus('online', 'Cloud Sync Aktif');
-                    })
+                    .then(() => setCloudSyncStatus('connected', 'Cloud Sync Aktif'))
                     .catch(err => {
-                        console.warn('Firestore write warning:', err);
-                        setCloudSyncStatus('offline', 'Mode Lokal (Cek Rules)');
+                        console.warn('Firestore save warning:', err);
+                        setCloudSyncStatus('offline', 'Offline / Cek Rules');
                     });
+            }
+        }
+
+        function applyCloudPayload(cloudData) {
+            if (!cloudData || typeof cloudData !== 'object') return;
+            isApplyingRemoteSnapshot = true;
+            try {
+                const merged = mergeWithDefaultState({
+                    ...appState,
+                    adminPin: cloudData.adminPin || appState.adminPin,
+                    updatedAt: cloudData.updatedAt || Date.now(),
+                    settings: cloudData.settings || appState.settings,
+                    members: Array.isArray(cloudData.members) ? cloudData.members : appState.members,
+                    transactions: Array.isArray(cloudData.transactions) ? cloudData.transactions : appState.transactions,
+                    rewardLogs: Array.isArray(cloudData.rewardLogs) ? cloudData.rewardLogs : appState.rewardLogs
+                });
+                merged.activeTab = appState.activeTab;
+                merged.activeBranch = appState.activeBranch;
+                appState = merged;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+
+                renderHeaderAndBranches();
+                updateHomeDashboardStats();
+                updateRuleHintBadge();
+                if (selectedMemberId) renderSelectedMemberCard();
+                if (appState.activeTab === 'database') renderDatabaseTab();
+            } finally {
+                isApplyingRemoteSnapshot = false;
             }
         }
 
@@ -1065,59 +1235,78 @@
                 setCloudSyncStatus('offline', 'Mode Lokal');
                 return;
             }
-
             setCloudSyncStatus('syncing', 'Menghubungkan...');
-            firestoreDocRef.onSnapshot(
-                doc => {
-                    if (!doc.exists) {
-                        // Inisialisasi dokumen awal di Firestore jika belum ada
-                        saveState(true);
-                        return;
+            firestoreDocRef.onSnapshot({ includeMetadataChanges: true }, (docSnap) => {
+                if (docSnap.exists) {
+                    const data = docSnap.data();
+                    if (!docSnap.metadata.hasPendingWrites) {
+                        applyCloudPayload(data);
                     }
-                    const remoteData = doc.data();
-                    if (!remoteData) return;
-
-                    isApplyingRemoteSnapshot = true;
-                    try {
-                        const preservedTab = appState.activeTab;
-                        const preservedBranch = appState.activeBranch;
-                        appState = mergeWithDefaultState({
-                            ...remoteData,
-                            activeTab: preservedTab,
-                            activeBranch: appState.settings.branches.includes(preservedBranch)
-                                ? preservedBranch
-                                : (remoteData.settings?.branches?.[0] || 'Cabang Pusat Samuda')
-                        });
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-
-                        renderHeaderAndBranches();
-                        updateHomeDashboardStats();
-                        updateRuleHintBadge();
-                        if (selectedMemberId) renderSelectedMemberCard();
-                        if (appState.activeTab === 'database') renderDatabaseTab();
-                        if (appState.activeTab === 'settings' && isAdminUnlocked) populateSettingsForms();
-                        refreshIcons();
-                        setCloudSyncStatus('online', 'Cloud Sync Aktif');
-                    } finally {
-                        isApplyingRemoteSnapshot = false;
-                    }
-                },
-                err => {
-                    console.warn('Firestore listener error:', err);
-                    setCloudSyncStatus('offline', 'Mode Lokal (Offline)');
+                    setCloudSyncStatus(
+                        docSnap.metadata.fromCache ? 'offline' : 'connected',
+                        docSnap.metadata.fromCache ? 'Cache Offline' : 'Cloud Sync Aktif'
+                    );
+                } else {
+                    saveState(true);
                 }
-            );
+            }, (err) => {
+                console.warn('Firestore snapshot listener error:', err);
+                setCloudSyncStatus('offline', 'Offline / Cek Rules');
+            });
         }
 
+        function forceSyncFromCloud() {
+            if (!firestoreDocRef) {
+                showToast('Firebase belum terhubung.', 'error');
+                return;
+            }
+            setCloudSyncStatus('syncing', 'Sinkronisasi...');
+            firestoreDocRef.get({ source: 'server' })
+                .then((snap) => {
+                    if (snap.exists) {
+                        applyCloudPayload(snap.data());
+                        setCloudSyncStatus('connected', 'Cloud Sync Aktif');
+                        showToast('Data terbaru berhasil disinkronkan dari server!', 'success');
+                    } else {
+                        saveState(true);
+                        showToast('Data awal diunggah ke server.', 'info');
+                    }
+                })
+                .catch(() => {
+                    setCloudSyncStatus('offline', 'Offline / Cek Rules');
+                    showToast('Gagal terhubung ke server Firestore.', 'error');
+                });
+        }
+
+        /* =================================================================== */
+        /* UTILITAS UMUM, TOAST, KODE KLAIM UNIK & SIDEBAR                     */
+        /* =================================================================== */
         function refreshIcons() {
-            if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                window.lucide.createIcons();
+            if (window.lucide && typeof lucide.createIcons === 'function') {
+                lucide.createIcons();
             }
         }
 
-        function formatRupiah(num) {
-            const val = Number(num) || 0;
-            return 'Rp ' + val.toLocaleString('id-ID');
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-900 text-white border-emerald-700',
+                error: 'bg-red-900 text-white border-red-700',
+                info: 'bg-stone-900 text-white border-stone-700'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-extrabold flex items-center justify-between gap-3 transition-all ${styles[type] || styles.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 250);
+            }, 3200);
+        }
+
+        function formatRupiah(amount) {
+            return 'Rp ' + Math.round(Number(amount) || 0).toLocaleString('id-ID');
         }
 
         function normalizePhoneTo62(rawPhone) {
@@ -1129,13 +1318,12 @@
 
         function getMinRewardStamps() {
             const menus = appState.settings.rewardMenus || [];
-            if (menus.length === 0) return appState.settings.maxStampsCard || 10;
-            return Math.min(...menus.map(m => Number(m.stampsRequired) || 10));
+            if (menus.length === 0) return 10;
+            return Math.min(...menus.map(m => Math.max(1, Number(m.stampsRequired) || 10)));
         }
 
-        function randomIndex(max) {
-            if (max <= 0) return 0;
-            if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        function getSecureRandomInt(max) {
+            if (window.crypto && window.crypto.getRandomValues) {
                 const arr = new Uint32Array(1);
                 window.crypto.getRandomValues(arr);
                 return arr[0] % max;
@@ -1143,93 +1331,50 @@
             return Math.floor(Math.random() * max);
         }
 
-        function shuffleChars(str) {
-            const arr = String(str || '').split('');
-            for (let i = arr.length - 1; i > 0; i--) {
-                const j = randomIndex(i + 1);
-                const tmp = arr[i];
-                arr[i] = arr[j];
-                arr[j] = tmp;
-            }
-            return arr.join('');
-        }
-
         function generateClaimCode(memberName = '') {
-            const cleanLetters = Array.from(
-                new Set(
-                    String(memberName || '')
-                        .toUpperCase()
-                        .replace(/[^A-Z]/g, '')
-                        .split('')
-                )
-            );
-
-            const nameLetters = [];
-            for (let i = 0; i < Math.min(2, cleanLetters.length); i++) {
-                nameLetters.push(cleanLetters[randomIndex(cleanLetters.length)]);
-            }
-            while (nameLetters.length < 2) {
-                const fallbackAlpha = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-                nameLetters.push(fallbackAlpha.charAt(randomIndex(fallbackAlpha.length)));
-            }
-
-            const digits = '0123456789';
+            const cleanName = String(memberName || 'SMD').replace(/[^a-zA-Z]/g, '').toUpperCase();
+            const nameLetters = (cleanName.slice(0, 3) || 'SMD').split('');
+            const digits = '23456789';
             const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-            const mixedPool = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
 
             const usedCodes = new Set([
-                ...(appState.members || []).map(m => String(m.claimCode || '').toUpperCase()),
-                ...(appState.rewardLogs || []).map(l => String(l.claimCode || '').toUpperCase())
+                ...appState.members.map(m => m.claimCode).filter(Boolean),
+                ...appState.rewardLogs.map(r => r.claimCode).filter(Boolean)
             ]);
 
-            let code = '';
-            let attempts = 0;
-            do {
-                const d1 = digits.charAt(randomIndex(digits.length));
-                const d2 = digits.charAt(randomIndex(digits.length));
-                const d3 = digits.charAt(randomIndex(digits.length));
-                const l1 = letters.charAt(randomIndex(letters.length));
-                const m1 = mixedPool.charAt(randomIndex(mixedPool.length));
-                const m2 = mixedPool.charAt(randomIndex(mixedPool.length));
-
-                const rawCombo = `${nameLetters.join('')}${d1}${d2}${d3}${l1}${m1}${m2}`;
-                code = shuffleChars(rawCombo).slice(0, 8);
-                attempts++;
-            } while (usedCodes.has(code) && attempts < 200);
-
-            return code;
+            for (let attempt = 0; attempt < 30; attempt++) {
+                const pool = [
+                    ...nameLetters,
+                    digits[getSecureRandomInt(digits.length)],
+                    digits[getSecureRandomInt(digits.length)],
+                    digits[getSecureRandomInt(digits.length)],
+                    letters[getSecureRandomInt(letters.length)],
+                    letters[getSecureRandomInt(letters.length)]
+                ];
+                for (let i = pool.length - 1; i > 0; i--) {
+                    const j = getSecureRandomInt(i + 1);
+                    [pool[i], pool[j]] = [pool[j], pool[i]];
+                }
+                const candidate = pool.join('').slice(0, 8);
+                if (!usedCodes.has(candidate)) {
+                    return candidate;
+                }
+            }
+            return 'SMD' + Date.now().toString(36).toUpperCase().slice(-5);
         }
 
         function syncMemberClaimCode(member) {
+            if (!member) return;
             const minReq = getMinRewardStamps();
-            if (member.stamps >= minReq) {
-                if (!member.claimCode) member.claimCode = generateClaimCode(member.name);
+            if ((Number(member.stamps) || 0) >= minReq) {
+                if (!member.claimCode) {
+                    member.claimCode = generateClaimCode(member.name);
+                }
             } else {
                 member.claimCode = '';
             }
         }
 
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toastContainer');
-            if (!container) return;
-            const toast = document.createElement('div');
-            const styles = {
-                success: 'bg-stone-900 text-white border-emerald-500',
-                error: 'bg-red-700 text-white border-red-300',
-                info: 'bg-stone-800 text-white border-amber-400'
-            };
-            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border-l-4 shadow-xl text-xs sm:text-sm font-bold flex items-center justify-between gap-3 transition-all ${styles[type] || styles.success}`;
-            toast.innerHTML = `<span>${message}</span>`;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 250);
-            }, 3200);
-        }
-
-        /* =================================================================== */
-        /* NAVIGASI SIDEBAR, TAB, HEADER & BERANDA DASHBOARD                   */
-        /* =================================================================== */
         function toggleLeftSidebar() {
             const sidebar = document.getElementById('leftSidebar');
             const backdrop = document.getElementById('leftSidebarBackdrop');
@@ -1252,30 +1397,216 @@
 
         function renderHeaderAndBranches() {
             const s = (appState && appState.settings) ? appState.settings : createDefaultState().settings;
-            const nameEl = document.getElementById('headerBrandName');
-            if (nameEl) nameEl.textContent = s.brandName || 'Warung Sambal Samuda Nusantara';
+            const brandTitle = s.brandName || 'Warung Sambal Samuda Nusantara';
 
+            const nameEl = document.getElementById('headerBrandName');
+            if (nameEl) nameEl.textContent = brandTitle;
+
+            const sidebarTitleEl = document.getElementById('sidebarBrandTitle');
+            if (sidebarTitleEl) sidebarTitleEl.textContent = brandTitle;
+
+            const loginTitleEl = document.getElementById('branchLoginBrandTitle');
+            if (loginTitleEl) loginTitleEl.textContent = brandTitle;
+
+            // 1. Logo di Header, Sidebar & Login Modal
+            const logoHtml = s.logoDataUrl
+                ? `<img src="${s.logoDataUrl}" alt="Logo" class="w-full h-full object-cover">`
+                : '🔥';
             const logoEl = document.getElementById('headerBrandLogo');
-            if (logoEl) {
-                if (s.logoDataUrl) {
-                    logoEl.innerHTML = `<img src="${s.logoDataUrl}" alt="Logo" class="w-full h-full object-cover">`;
+            if (logoEl) logoEl.innerHTML = logoHtml;
+            const sidebarLogoEl = document.getElementById('sidebarBrandLogo');
+            if (sidebarLogoEl) sidebarLogoEl.innerHTML = logoHtml;
+            const loginLogoEl = document.getElementById('branchLoginLogoBox');
+            if (loginLogoEl) loginLogoEl.innerHTML = logoHtml;
+
+            // 2. Gambar Latar Headbar
+            const mainHeader = document.getElementById('mainAppHeader');
+            const subTagline = document.getElementById('headerSubTagline');
+            if (mainHeader) {
+                if (s.headerBgDataUrl) {
+                    mainHeader.style.backgroundImage = `linear-gradient(90deg, rgba(24,24,27,0.82), rgba(127,29,29,0.78)), url('${s.headerBgDataUrl}')`;
+                    mainHeader.style.backgroundSize = 'cover';
+                    mainHeader.style.backgroundPosition = 'center';
+                    if (nameEl) {
+                        nameEl.classList.remove('text-stone-900');
+                        nameEl.classList.add('text-white');
+                    }
+                    if (subTagline) {
+                        subTagline.classList.remove('text-stone-500');
+                        subTagline.classList.add('text-stone-200');
+                    }
                 } else {
-                    logoEl.textContent = '🔥';
+                    mainHeader.style.backgroundImage = '';
+                    if (nameEl) {
+                        nameEl.classList.remove('text-white');
+                        nameEl.classList.add('text-stone-900');
+                    }
+                    if (subTagline) {
+                        subTagline.classList.remove('text-stone-200');
+                        subTagline.classList.add('text-stone-500');
+                    }
                 }
             }
 
-            const select = document.getElementById('activeBranchSelect');
-            if (select) {
+            // 3. Gambar Latar & Banner Menu Login Utama
+            const loginModal = document.getElementById('branchLoginModal');
+            const loginBanner = document.getElementById('branchLoginBannerHeader');
+            if (loginModal && loginBanner) {
+                if (s.loginBgDataUrl) {
+                    loginModal.style.backgroundImage = `linear-gradient(135deg, rgba(12,10,9,0.82), rgba(69,10,10,0.78)), url('${s.loginBgDataUrl}')`;
+                    loginBanner.style.backgroundImage = `url('${s.loginBgDataUrl}')`;
+                } else {
+                    loginModal.style.backgroundImage = '';
+                    loginBanner.style.backgroundImage = '';
+                }
+            }
+
+            const activeBranchText = appState.activeBranch || 'Cabang Pusat Samuda';
+            const headerBranchLabel = document.getElementById('headerActiveBranchLabel');
+            if (headerBranchLabel) headerBranchLabel.textContent = activeBranchText;
+
+            const sidebarBranchLabel = document.getElementById('sidebarBranchName');
+            if (sidebarBranchLabel) sidebarBranchLabel.textContent = activeBranchText;
+
+            const homeBadge = document.getElementById('homeActiveBranchBadge');
+            if (homeBadge) homeBadge.textContent = activeBranchText;
+
+            const loginSelect = document.getElementById('loginBranchSelect');
+            if (loginSelect) {
                 const branches = Array.isArray(s.branches) && s.branches.length > 0
                     ? s.branches
                     : ['Cabang Pusat Samuda'];
-                select.innerHTML = branches.map(b =>
-                    `<option value="${b}" ${b === appState.activeBranch ? 'selected' : ''}>${b}</option>`
+                loginSelect.innerHTML = branches.map(b =>
+                    `<option value="${b}" ${b === activeBranchText ? 'selected' : ''}>${b}</option>`
                 ).join('');
             }
+        }
 
-            const homeBadge = document.getElementById('homeActiveBranchBadge');
-            if (homeBadge) homeBadge.textContent = appState.activeBranch || 'Cabang Pusat Samuda';
+        function checkInitialBranchSession() {
+            try {
+                const savedBranch = sessionStorage.getItem(BRANCH_SESSION_KEY);
+                const branches = appState.settings.branches || [];
+                if (savedBranch && branches.includes(savedBranch)) {
+                    appState.activeBranch = savedBranch;
+                    isBranchAuthenticated = true;
+                    renderHeaderAndBranches();
+                    const modal = document.getElementById('branchLoginModal');
+                    if (modal) modal.classList.add('hidden');
+                    return;
+                }
+            } catch (e) {}
+            openBranchLoginModal(false);
+        }
+
+        function openBranchLoginModal(allowClose = false) {
+            canCloseBranchModal = allowClose;
+            renderHeaderAndBranches();
+            const modal = document.getElementById('branchLoginModal');
+            const closeBtn = document.getElementById('closeBranchLoginBtn');
+            const pinInput = document.getElementById('branchLoginPinInput');
+
+            if (closeBtn) {
+                closeBtn.classList.toggle('hidden', !(allowClose && isBranchAuthenticated));
+            }
+            if (pinInput) pinInput.value = '';
+            if (modal) modal.classList.remove('hidden');
+            onLoginBranchSelectChange();
+            setTimeout(() => { if (pinInput) pinInput.focus(); }, 100);
+        }
+
+        function closeBranchLoginModal() {
+            if (!canCloseBranchModal && !isBranchAuthenticated) return;
+            const modal = document.getElementById('branchLoginModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function onLoginBranchSelectChange() {
+            const select = document.getElementById('loginBranchSelect');
+            const hint = document.getElementById('branchLoginHintText');
+            if (!select || !hint) return;
+            const chosen = select.value;
+            hint.innerHTML = `Masukkan PIN untuk masuk ke <span class="font-bold text-stone-700">${chosen}</span>`;
+        }
+
+        function isCentralBranch(branchName) {
+            const name = String(branchName || appState.activeBranch || '').trim().toLowerCase();
+            return name === 'cabang pusat samuda' || name.includes('pusat');
+        }
+
+        function syncDatabaseScopeControl() {
+            const scopeSelect = document.getElementById('dbBranchScopeSelect');
+            if (!scopeSelect) return;
+            const activeBranch = appState.activeBranch || 'Cabang Pusat Samuda';
+            const central = isCentralBranch(activeBranch);
+
+            if (central) {
+                scopeSelect.classList.remove('hidden');
+                const branches = appState.settings.branches || ['Cabang Pusat Samuda'];
+                const currentVal = scopeSelect.value;
+                scopeSelect.innerHTML = [
+                    `<option value="ALL">Semua Cabang (Pusat)</option>`,
+                    ...branches.map(b => `<option value="BRANCH:${b}">${b}</option>`)
+                ].join('');
+                if (currentVal && (currentVal === 'ALL' || currentVal.startsWith('BRANCH:'))) {
+                    scopeSelect.value = currentVal;
+                } else {
+                    scopeSelect.value = 'ALL';
+                }
+            } else {
+                scopeSelect.innerHTML = `<option value="BRANCH:${activeBranch}">${activeBranch}</option>`;
+                scopeSelect.value = `BRANCH:${activeBranch}`;
+                scopeSelect.classList.add('hidden');
+            }
+        }
+
+        function verifyBranchLogin() {
+            const select = document.getElementById('loginBranchSelect');
+            const pinInput = document.getElementById('branchLoginPinInput');
+            if (!select || !pinInput) return;
+
+            const chosenBranch = select.value;
+            const enteredPin = pinInput.value.trim();
+            const branchPins = appState.settings.branchPins || {};
+            const expectedPin = String(branchPins[chosenBranch] || '1111');
+
+            if (!enteredPin) {
+                showToast('Masukkan PIN cabang terlebih dahulu!', 'error');
+                pinInput.focus();
+                return;
+            }
+
+            if (enteredPin !== expectedPin) {
+                showToast(`PIN untuk ${chosenBranch} salah!`, 'error');
+                pinInput.value = '';
+                pinInput.focus();
+                return;
+            }
+
+            appState.activeBranch = chosenBranch;
+            isBranchAuthenticated = true;
+            try {
+                sessionStorage.setItem(BRANCH_SESSION_KEY, chosenBranch);
+            } catch (e) {}
+
+            saveState(false);
+            renderHeaderAndBranches();
+            syncDatabaseScopeControl();
+            updateHomeDashboardStats();
+            if (appState.activeTab === 'database') renderDatabaseTab();
+            const modal = document.getElementById('branchLoginModal');
+            if (modal) modal.classList.add('hidden');
+            showToast(`Berhasil masuk ke ${chosenBranch}!`, 'success');
+        }
+
+        function logoutBranchSession() {
+            isBranchAuthenticated = false;
+            isAdminUnlocked = false;
+            try {
+                sessionStorage.removeItem(BRANCH_SESSION_KEY);
+            } catch (e) {}
+            switchTab('beranda');
+            openBranchLoginModal(false);
+            showToast('Sesi kasir cabang dikunci.', 'info');
         }
 
         function switchTab(tabName) {
@@ -1303,7 +1634,10 @@
 
             if (tabName === 'beranda') updateHomeDashboardStats();
             if (tabName === 'transaksi') updateRuleHintBadge();
-            if (tabName === 'database') renderDatabaseTab();
+            if (tabName === 'database') {
+                syncDatabaseScopeControl();
+                renderDatabaseTab();
+            }
             if (tabName === 'settings') populateSettingsForms();
             refreshIcons();
         }
@@ -1313,29 +1647,96 @@
             saveState(false);
             const homeBadge = document.getElementById('homeActiveBranchBadge');
             if (homeBadge) homeBadge.textContent = branchName;
+            syncDatabaseScopeControl();
+            updateHomeDashboardStats();
             showToast(`Cabang aktif diganti ke: ${branchName}`, 'info');
         }
 
         function updateHomeDashboardStats() {
+            const activeBranch = appState.activeBranch || 'Cabang Pusat Samuda';
+            const central = isCentralBranch(activeBranch);
             const minReq = getMinRewardStamps();
-            const eligibleCount = appState.members.filter(m => m.stamps >= minReq).length;
+
+            const targetMembers = central
+                ? appState.members
+                : appState.members.filter(m => (m.branch || 'Cabang Pusat Samuda') === activeBranch);
+            const targetEligible = targetMembers.filter(m => m.stamps >= minReq).length;
+            const targetTx = central
+                ? appState.transactions
+                : appState.transactions.filter(tx => (tx.branch || 'Cabang Pusat Samuda') === activeBranch);
+            const targetRewards = central
+                ? appState.rewardLogs
+                : appState.rewardLogs.filter(log => (log.branch || 'Cabang Pusat Samuda') === activeBranch);
+
+            const elLabelMembers = document.getElementById('statLabelMembers');
+            const elLabelTx = document.getElementById('statLabelTx');
+            const elLabelRedeemed = document.getElementById('statLabelRedeemed');
+
+            if (elLabelMembers) elLabelMembers.textContent = central ? 'Total Semua Member' : 'Member Terdaftar';
+            if (elLabelTx) elLabelTx.textContent = central ? 'Total Semua Trx' : 'Trx Cabang';
+            if (elLabelRedeemed) elLabelRedeemed.textContent = central ? 'Total Tukar Hadiah' : 'Tukar Hadiah';
 
             const elMembers = document.getElementById('statTotalMembers');
             const elEligible = document.getElementById('statEligibleRewards');
             const elTx = document.getElementById('statTotalTransactions');
             const elRedeemed = document.getElementById('statTotalRedeemed');
 
-            if (elMembers) elMembers.textContent = appState.members.length;
-            if (elEligible) elEligible.textContent = eligibleCount;
-            if (elTx) elTx.textContent = appState.transactions.length;
-            if (elRedeemed) elRedeemed.textContent = appState.rewardLogs.length;
+            if (elMembers) elMembers.textContent = targetMembers.length;
+            if (elEligible) elEligible.textContent = targetEligible;
+            if (elTx) elTx.textContent = targetTx.length;
+            if (elRedeemed) elRedeemed.textContent = targetRewards.length;
+
+            const elGlobalMembers = document.getElementById('statGlobalMembersHint');
+            const elGlobalTx = document.getElementById('statGlobalTxHint');
+            const elGlobalRedeemed = document.getElementById('statGlobalRedeemedHint');
+
+            if (elGlobalMembers) elGlobalMembers.textContent = central ? 'Database Pusat (Semua Cabang)' : `Didaftarkan di ${activeBranch}`;
+            if (elGlobalTx) elGlobalTx.textContent = central ? 'Seluruh outlet aktif' : `Transaksi ${activeBranch}`;
+            if (elGlobalRedeemed) elGlobalRedeemed.textContent = central ? 'Seluruh outlet aktif' : `Penukaran ${activeBranch}`;
+
+            const breakdownCard = document.getElementById('centralBranchBreakdownCard');
+            const breakdownGrid = document.getElementById('branchBreakdownGrid');
+            if (breakdownCard) {
+                breakdownCard.classList.toggle('hidden', !central);
+            }
+            if (central && breakdownGrid) {
+                const branches = appState.settings.branches || [activeBranch];
+                breakdownGrid.innerHTML = branches.map(bName => {
+                    const isCurrent = bName === activeBranch;
+                    const mCount = appState.members.filter(m => (m.branch || 'Cabang Pusat Samuda') === bName).length;
+                    const rCount = appState.rewardLogs.filter(log => (log.branch || 'Cabang Pusat Samuda') === bName).length;
+                    const tCount = appState.transactions.filter(tx => (tx.branch || 'Cabang Pusat Samuda') === bName).length;
+                    return `
+                        <div class="p-3.5 rounded-2xl border ${isCurrent ? 'bg-chili-50/60 border-chili-300' : 'bg-stone-50 border-stone-200'} space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-xs font-extrabold text-stone-900 truncate">${bName}</p>
+                                ${isCurrent ? '<span class="px-2 py-0.5 rounded-full bg-chili-600 text-white text-[9px] font-extrabold shrink-0">Pusat</span>' : ''}
+                            </div>
+                            <div class="grid grid-cols-3 gap-1.5 text-center pt-1">
+                                <div class="bg-white rounded-xl p-2 border border-stone-200/80">
+                                    <p class="text-[10px] font-bold text-stone-400">Member</p>
+                                    <p class="text-sm font-extrabold text-emerald-700">${mCount}</p>
+                                </div>
+                                <div class="bg-white rounded-xl p-2 border border-stone-200/80">
+                                    <p class="text-[10px] font-bold text-stone-400">Transaksi</p>
+                                    <p class="text-sm font-extrabold text-stone-800">${tCount}</p>
+                                </div>
+                                <div class="bg-white rounded-xl p-2 border border-stone-200/80">
+                                    <p class="text-[10px] font-bold text-stone-400">Tukar Hadiah</p>
+                                    <p class="text-sm font-extrabold text-blue-700">${rCount}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
         }
 
         function updateRuleHintBadge() {
             const badge = document.getElementById('txRuleHintBadge');
-            if (badge) {
-                badge.textContent = `${formatRupiah(appState.settings.minSpendPerStamp)} = 1 Stempel`;
-            }
+            if (!badge) return;
+            const minSpend = Math.max(1000, Number(appState.settings.minSpendPerStamp) || 50000);
+            badge.textContent = `${formatRupiah(minSpend)} = 1 Stempel`;
         }
 
         /* =================================================================== */
@@ -1895,13 +2296,33 @@
 
         function renderDatabaseTab() {
             const filter = (document.getElementById('dbUnifiedFilterInput')?.value || '').trim().toLowerCase();
+            const activeBranch = appState.activeBranch || 'Cabang Pusat Samuda';
+            const central = isCentralBranch(activeBranch);
+            const scopeSelect = document.getElementById('dbBranchScopeSelect');
+            const rawScope = central && scopeSelect ? scopeSelect.value : `BRANCH:${activeBranch}`;
+            const isAllScope = central && rawScope === 'ALL';
+            const targetBranch = isAllScope
+                ? null
+                : (rawScope.startsWith('BRANCH:') ? rawScope.slice(7) : activeBranch);
 
-            document.getElementById('dbCountMembers').textContent = appState.members.length;
-            document.getElementById('dbCountTx').textContent = appState.transactions.length;
-            document.getElementById('dbCountRewards').textContent = appState.rewardLogs.length;
+            const scopedMembers = isAllScope
+                ? appState.members
+                : appState.members.filter(m => (m.branch || 'Cabang Pusat Samuda') === targetBranch);
+
+            const scopedTransactions = isAllScope
+                ? appState.transactions
+                : appState.transactions.filter(tx => (tx.branch || 'Cabang Pusat Samuda') === targetBranch);
+
+            const scopedRewards = isAllScope
+                ? appState.rewardLogs
+                : appState.rewardLogs.filter(log => (log.branch || 'Cabang Pusat Samuda') === targetBranch);
+
+            document.getElementById('dbCountMembers').textContent = scopedMembers.length;
+            document.getElementById('dbCountTx').textContent = scopedTransactions.length;
+            document.getElementById('dbCountRewards').textContent = scopedRewards.length;
 
             // 1. Database Member
-            const filteredMembers = appState.members.filter(m =>
+            const filteredMembers = scopedMembers.filter(m =>
                 !filter ||
                 m.name.toLowerCase().includes(filter) ||
                 m.id.toLowerCase().includes(filter) ||
@@ -1910,13 +2331,19 @@
 
             const tbody = document.getElementById('dbMembersTableBody');
             if (filteredMembers.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-stone-400">Tidak ada data member.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-stone-400">Tidak ada data member pada ${isAllScope ? 'semua cabang' : targetBranch}.</td></tr>`;
             } else {
-                tbody.innerHTML = filteredMembers.map(m => `
+                tbody.innerHTML = filteredMembers.map(m => {
+                    const branchRedeemedCount = appState.rewardLogs.filter(
+                        log => log.memberId === m.id && (isAllScope || (log.branch || 'Cabang Pusat Samuda') === targetBranch)
+                    ).length;
+                    const displayRedeemed = isAllScope ? (m.totalRedeemed || branchRedeemedCount) : branchRedeemedCount;
+                    return `
                     <tr class="hover:bg-stone-50/80 transition">
                         <td class="py-2.5 px-3.5">
                             <p class="font-extrabold text-stone-900 leading-tight">${m.name}</p>
                             <p class="text-[11px] font-mono text-stone-400">${m.id} • +${m.phone}</p>
+                            <span class="inline-block mt-0.5 px-1.5 py-0.2 rounded bg-stone-100 text-[10px] font-bold text-stone-500">${m.branch || 'Cabang Pusat Samuda'}</span>
                         </td>
                         <td class="py-2.5 px-3 text-[11px] text-stone-500 whitespace-nowrap">
                             ${m.joinDate || '-'}
@@ -1932,15 +2359,16 @@
                         </td>
                         <td class="py-2.5 px-3.5 text-right whitespace-nowrap">
                             <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-extrabold text-[11px]">
-                                ${m.totalRedeemed || 0}x Tukar Hadiah
+                                ${displayRedeemed}x Tukar Hadiah
                             </span>
                         </td>
                     </tr>
-                `).join('');
+                `;
+                }).join('');
             }
 
             // 2. Riwayat Transaksi
-            const filteredTx = appState.transactions.filter(tx =>
+            const filteredTx = scopedTransactions.filter(tx =>
                 !filter ||
                 tx.memberName.toLowerCase().includes(filter) ||
                 tx.memberId.toLowerCase().includes(filter) ||
@@ -1949,7 +2377,7 @@
 
             const txList = document.getElementById('dbTransactionsList');
             if (filteredTx.length === 0) {
-                txList.innerHTML = `<p class="text-xs text-stone-400 py-8 text-center">Belum ada riwayat transaksi.</p>`;
+                txList.innerHTML = `<p class="text-xs text-stone-400 py-8 text-center">Belum ada riwayat transaksi pada ${isAllScope ? 'semua cabang' : targetBranch}.</p>`;
             } else {
                 txList.innerHTML = filteredTx.map(tx => `
                     <div class="px-4 py-2.5 hover:bg-stone-50/80 flex items-center justify-between gap-3 transition">
@@ -1968,7 +2396,7 @@
             }
 
             // 3. Riwayat Penukaran Hadiah
-            const filteredRewards = appState.rewardLogs.filter(log =>
+            const filteredRewards = scopedRewards.filter(log =>
                 !filter ||
                 log.memberName.toLowerCase().includes(filter) ||
                 log.memberId.toLowerCase().includes(filter) ||
@@ -1978,14 +2406,14 @@
 
             const rwList = document.getElementById('dbRewardsList');
             if (filteredRewards.length === 0) {
-                rwList.innerHTML = `<p class="text-xs text-stone-400 py-8 text-center">Belum ada riwayat penukaran hadiah.</p>`;
+                rwList.innerHTML = `<p class="text-xs text-stone-400 py-8 text-center">Belum ada riwayat penukaran hadiah pada ${isAllScope ? 'semua cabang' : targetBranch}.</p>`;
             } else {
                 rwList.innerHTML = filteredRewards.map(log => `
                     <div class="px-4 py-2.5 hover:bg-stone-50/80 flex items-center justify-between gap-3 transition">
                         <div class="min-w-0">
                             <p class="text-xs font-extrabold text-stone-900 truncate">${log.rewardName}</p>
                             <p class="text-[11px] text-stone-500 truncate">
-                                ${log.memberName} <span class="font-mono text-stone-400">(${log.claimCode})</span> • ${log.timestamp}
+                                ${log.memberName} <span class="font-mono text-stone-400">(${log.claimCode})</span> • ${log.branch || 'Cabang Pusat Samuda'} • ${log.timestamp}
                             </p>
                         </div>
                         <span class="px-2 py-0.5 rounded-md bg-amber-100/80 text-amber-900 text-[11px] font-extrabold shrink-0">
@@ -2218,14 +2646,40 @@
         }
 
         function livePreviewBranding() {
+            const s = appState.settings;
+            const boxLogo = document.getElementById('previewBoxLogo');
+            if (boxLogo) {
+                boxLogo.innerHTML = s.logoDataUrl
+                    ? `<img src="${s.logoDataUrl}" class="w-full h-full object-contain p-1">`
+                    : '🔥';
+            }
+            const boxHeader = document.getElementById('previewBoxHeaderBg');
+            if (boxHeader) {
+                boxHeader.innerHTML = s.headerBgDataUrl
+                    ? `<img src="${s.headerBgDataUrl}" class="w-full h-full object-cover">`
+                    : 'Standar Putih';
+            }
+            const boxLogin = document.getElementById('previewBoxLoginBg');
+            if (boxLogin) {
+                boxLogin.innerHTML = s.loginBgDataUrl
+                    ? `<img src="${s.loginBgDataUrl}" class="w-full h-full object-cover">`
+                    : 'Latar Gelap Default';
+            }
+            const boxCard = document.getElementById('previewBoxCardBg');
+            if (boxCard) {
+                boxCard.innerHTML = s.cardBgDataUrl
+                    ? `<img src="${s.cardBgDataUrl}" class="w-full h-full object-cover">`
+                    : 'Gradasi Warna Kartu';
+            }
+
             const previewContainer = document.getElementById('brandingLiveCardPreview');
             if (!previewContainer) return;
             const tempSettings = {
-                ...appState.settings,
-                brandName: document.getElementById('setBrandName')?.value || appState.settings.brandName,
-                cardTagline: document.getElementById('setCardTagline')?.value || appState.settings.cardTagline,
-                cardColorPrimary: document.getElementById('setCardColorPrimary')?.value || appState.settings.cardColorPrimary,
-                cardColorSecondary: document.getElementById('setCardColorSecondary')?.value || appState.settings.cardColorSecondary
+                ...s,
+                brandName: document.getElementById('setBrandName')?.value || s.brandName,
+                cardTagline: document.getElementById('setCardTagline')?.value || s.cardTagline,
+                cardColorPrimary: document.getElementById('setCardColorPrimary')?.value || s.cardColorPrimary,
+                cardColorSecondary: document.getElementById('setCardColorSecondary')?.value || s.cardColorSecondary
             };
             const prevBackup = appState.settings;
             appState.settings = tempSettings;
@@ -2239,18 +2693,39 @@
             appState.settings = prevBackup;
         }
 
-        function compressImageDataUrl(file, maxW, callback) {
+        function compressImageDataUrl(file, maxW, maxBytes, callback) {
             const reader = new FileReader();
             reader.onload = function (e) {
                 const img = new Image();
                 img.onload = function () {
-                    const scale = Math.min(1, maxW / img.width);
+                    let scale = Math.min(1, maxW / img.width);
                     const canvas = document.createElement('canvas');
-                    canvas.width = Math.round(img.width * scale);
-                    canvas.height = Math.round(img.height * scale);
                     const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                    callback(canvas.toDataURL('image/jpeg', 0.78));
+
+                    const encodeWithScaleAndQuality = (s, q) => {
+                        canvas.width = Math.max(40, Math.round(img.width * s));
+                        canvas.height = Math.max(40, Math.round(img.height * s));
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        let out = canvas.toDataURL('image/webp', q);
+                        if (!out.startsWith('data:image/webp')) {
+                            out = canvas.toDataURL('image/jpeg', q);
+                        }
+                        return out;
+                    };
+
+                    let quality = 0.78;
+                    let result = encodeWithScaleAndQuality(scale, quality);
+                    while (result.length > maxBytes * 1.37 && quality > 0.32) {
+                        quality -= 0.12;
+                        result = encodeWithScaleAndQuality(scale, quality);
+                    }
+                    while (result.length > maxBytes * 1.37 && scale > 0.25) {
+                        scale *= 0.8;
+                        result = encodeWithScaleAndQuality(scale, quality);
+                    }
+                    const finalKb = Math.round((result.length * 0.73) / 1024);
+                    callback(result, finalKb);
                 };
                 img.src = e.target.result;
             };
@@ -2260,12 +2735,19 @@
         function handleBrandingImageUpload(event, key) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
-            compressImageDataUrl(file, key === 'logoDataUrl' ? 240 : 800, dataUrl => {
+            const presets = {
+                logoDataUrl: { maxW: 160, maxBytes: 50000 },
+                headerBgDataUrl: { maxW: 720, maxBytes: 85000 },
+                loginBgDataUrl: { maxW: 760, maxBytes: 110000 },
+                cardBgDataUrl: { maxW: 540, maxBytes: 100000 }
+            };
+            const cfg = presets[key] || { maxW: 540, maxBytes: 100000 };
+            compressImageDataUrl(file, cfg.maxW, cfg.maxBytes, (dataUrl, sizeKb) => {
                 appState.settings[key] = dataUrl;
                 saveState(true);
                 renderHeaderAndBranches();
                 livePreviewBranding();
-                showToast('Gambar berhasil diunggah & dioptimalkan!', 'success');
+                showToast(`Gambar dikompresi otomatis (${sizeKb} KB) & tersimpan ke database!`, 'success');
             });
         }
 
@@ -2274,7 +2756,7 @@
             saveState(true);
             renderHeaderAndBranches();
             livePreviewBranding();
-            showToast('Gambar dihapus.', 'info');
+            showToast('Gambar dihapus dari database.', 'info');
         }
 
         function saveBrandingSettings() {
@@ -2325,30 +2807,137 @@
 
         function renderSettingsBranches() {
             const list = document.getElementById('settingsBranchesList');
-            list.innerHTML = appState.settings.branches.map((b, i) => `
-                <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200">
-                    <span class="text-xs font-extrabold text-stone-800">${b}</span>
-                    ${appState.settings.branches.length > 1 ? `<button type="button" onclick="deleteBranch(${i})" class="text-xs font-bold text-red-600 hover:underline">Hapus</button>` : ''}
+            const branchPins = appState.settings.branchPins || {};
+            list.innerHTML = appState.settings.branches.map((b, i) => {
+                const currentPin = branchPins[b] || '1111';
+                const isCenter = i === 0 || isCentralBranch(b);
+                return `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200">
+                    <div class="min-w-0 flex-1 space-y-1">
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" value="${b.replace(/"/g, '&quot;')}" onchange="renameBranch(${i}, this.value)" title="Ubah nama cabang" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-stone-300 focus:border-chili-600 text-xs font-extrabold text-stone-900 outline-none">
+                        </div>
+                        <p class="text-[10px] text-stone-400">
+                            ${isCenter ? 'Cabang Pusat (Database Semua Cabang) • ' : ''}Ubah nama atau PIN cabang langsung di kolom ini
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        <div class="flex flex-col items-center">
+                            <input type="text" inputmode="numeric" maxlength="6" value="${currentPin}" onchange="updateBranchPin(${i}, this.value)" title="PIN Login Cabang" class="w-20 px-2.5 py-1.5 rounded-lg bg-white border border-stone-300 focus:border-chili-600 text-center font-mono text-xs font-extrabold text-stone-900 outline-none">
+                        </div>
+                        ${appState.settings.branches.length > 1 ? `<button type="button" onclick="deleteBranch(${i})" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-xs font-bold text-red-600 transition">Hapus</button>` : ''}
+                    </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
+        }
+
+        function renameBranch(index, newRawName) {
+            const oldName = appState.settings.branches[index];
+            const newName = String(newRawName || '').trim();
+            if (!oldName) return;
+
+            if (!newName) {
+                showToast('Nama cabang tidak boleh kosong!', 'error');
+                renderSettingsBranches();
+                return;
+            }
+            if (newName === oldName) return;
+
+            const duplicate = appState.settings.branches.some((b, idx) => idx !== index && b.toLowerCase() === newName.toLowerCase());
+            if (duplicate) {
+                showToast(`Nama cabang "${newName}" sudah digunakan!`, 'error');
+                renderSettingsBranches();
+                return;
+            }
+
+            // Perbarui nama cabang di daftar & pindahkan PIN cabang
+            appState.settings.branches[index] = newName;
+            if (!appState.settings.branchPins) appState.settings.branchPins = {};
+            const existingPin = appState.settings.branchPins[oldName] || '1111';
+            delete appState.settings.branchPins[oldName];
+            appState.settings.branchPins[newName] = existingPin;
+
+            // Sinkronkan riwayat member, transaksi & penukaran hadiah yang memakai nama cabang lama
+            appState.members.forEach(m => {
+                if (m.branch === oldName) m.branch = newName;
+            });
+            appState.transactions.forEach(tx => {
+                if (tx.branch === oldName) tx.branch = newName;
+            });
+            appState.rewardLogs.forEach(log => {
+                if (log.branch === oldName) log.branch = newName;
+            });
+
+            // Jika cabang aktif saat ini adalah cabang yang diubah namanya, perbarui sesi aktif
+            if (appState.activeBranch === oldName) {
+                appState.activeBranch = newName;
+                try {
+                    if (sessionStorage.getItem(BRANCH_SESSION_KEY) === oldName) {
+                        sessionStorage.setItem(BRANCH_SESSION_KEY, newName);
+                    }
+                } catch (e) {}
+            }
+
+            saveState(true);
+            renderSettingsBranches();
+            renderHeaderAndBranches();
+            syncDatabaseScopeControl();
+            updateHomeDashboardStats();
+            showToast(`Nama cabang diubah: "${oldName}" → "${newName}"`, 'success');
+        }
+
+        function updateBranchPin(index, newPin) {
+            const branchName = appState.settings.branches[index];
+            if (!branchName) return;
+            const cleanPin = String(newPin || '').trim();
+            if (cleanPin.length < 4) {
+                showToast('PIN cabang minimal 4 digit!', 'error');
+                renderSettingsBranches();
+                return;
+            }
+            if (!appState.settings.branchPins) appState.settings.branchPins = {};
+            appState.settings.branchPins[branchName] = cleanPin;
+            saveState(true);
+            showToast(`PIN untuk ${branchName} diperbarui!`, 'success');
         }
 
         function addNewBranch() {
             const input = document.getElementById('newBranchNameInput');
+            const pinInput = document.getElementById('newBranchPinInput');
             const name = input.value.trim();
-            if (!name) return;
+            const pin = (pinInput ? pinInput.value.trim() : '') || '1234';
+            if (!name) {
+                showToast('Isi nama cabang baru terlebih dahulu!', 'error');
+                return;
+            }
+            if (pin.length < 4) {
+                showToast('PIN cabang minimal 4 digit!', 'error');
+                return;
+            }
+            if (appState.settings.branches.includes(name)) {
+                showToast('Nama cabang sudah ada!', 'error');
+                return;
+            }
             appState.settings.branches.push(name);
+            if (!appState.settings.branchPins) appState.settings.branchPins = {};
+            appState.settings.branchPins[name] = pin;
             input.value = '';
+            if (pinInput) pinInput.value = '';
             saveState(true);
             renderSettingsBranches();
             renderHeaderAndBranches();
-            showToast(`Cabang "${name}" ditambahkan!`, 'success');
+            showToast(`Cabang "${name}" (PIN: ${pin}) ditambahkan!`, 'success');
         }
 
         function deleteBranch(index) {
             const removed = appState.settings.branches.splice(index, 1)[0];
+            if (appState.settings.branchPins) {
+                delete appState.settings.branchPins[removed];
+            }
             if (appState.activeBranch === removed) {
                 appState.activeBranch = appState.settings.branches[0];
+                logoutBranchSession();
             }
             saveState(true);
             renderSettingsBranches();
@@ -2464,9 +3053,11 @@
         window.onload = function () {
             try {
                 renderHeaderAndBranches();
+                syncDatabaseScopeControl();
                 updateHomeDashboardStats();
                 updateRuleHintBadge();
                 switchTab(appState.activeTab || 'beranda');
+                checkInitialBranchSession();
                 refreshIcons();
                 initFirebaseRealtimeSync();
             } catch (err) {
