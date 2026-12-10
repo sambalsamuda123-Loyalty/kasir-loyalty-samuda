@@ -1,0 +1,2478 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kasir Loyalty — Warung Sambal Samuda Nusantara</title>
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Firebase SDK (Compat v10.14.1 untuk Standalone HTML) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        chili: {
+                            50: '#fef2f2',
+                            100: '#fee2e2',
+                            200: '#fecaca',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c',
+                            800: '#991b1b',
+                            900: '#7f1d1d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f5f5f4;
+            color: #1c1917;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes stampBounce {
+            0% { transform: scale(0.85); opacity: 0.5; }
+            60% { transform: scale(1.08); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-stamp {
+            animation: stampBounce 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-chili-600 selection:text-white">
+
+    <!-- NOTIFIKASI TOAST (PENGGANTI ALERT) -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 pointer-events-none max-w-sm w-[calc(100%-2rem)]"></div>
+
+    <!-- HEADER UTAMA KASIR -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200 px-3 sm:px-6 py-3 shadow-2xs">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+            <!-- Kiri: Tombol Menu Sidebar & Identitas Brand -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" onclick="toggleLeftSidebar()" aria-label="Buka Menu" class="p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-800 transition flex items-center justify-center shrink-0">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div onclick="switchTab('beranda')" class="flex items-center gap-2.5 cursor-pointer min-w-0">
+                    <div id="headerBrandLogo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-chili-600 to-amber-600 text-white flex items-center justify-center font-extrabold text-base shadow-sm shrink-0 overflow-hidden">
+                        🔥
+                    </div>
+                    <div class="min-w-0">
+                        <h1 id="headerBrandName" class="text-sm sm:text-base font-extrabold text-stone-900 truncate leading-tight">
+                            Warung Sambal Samuda Nusantara
+                        </h1>
+                        <div class="flex items-center gap-2">
+                            <p class="text-[11px] font-semibold text-stone-500 truncate">
+                                Sistem Loyalty &amp; Stempel Kasir
+                            </p>
+                            <span id="cloudSyncBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold shrink-0">
+                                <span id="cloudSyncDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span id="cloudSyncText">Cloud Sync Aktif</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kanan: Pemilih Cabang Aktif -->
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="hidden sm:flex items-center gap-1.5 text-xs font-bold text-stone-500">
+                    <i data-lucide="store" class="w-3.5 h-3.5 text-chili-600"></i>
+                    <span>Cabang:</span>
+                </div>
+                <select id="activeBranchSelect" onchange="handleActiveBranchChange(this.value)" class="bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-800 text-xs sm:text-sm font-bold rounded-xl px-2.5 sm:px-3 py-2 focus:outline-none focus:ring-2 focus:ring-chili-500 transition max-w-[140px] sm:max-w-[210px] truncate">
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- DRAWER SIDEBAR KIRI (OTOMATIS MENUTUP SETELAH MENU DIKLIK) -->
+    <div id="leftSidebarBackdrop" onclick="closeLeftSidebar()" class="fixed inset-0 z-40 bg-stone-950/50 backdrop-blur-xs hidden transition-opacity"></div>
+    <aside id="leftSidebar" class="fixed top-0 left-0 bottom-0 z-50 w-72 bg-white border-r border-stone-200 shadow-2xl transform -translate-x-full transition-transform duration-200 ease-out flex flex-col">
+        <div class="p-4 border-b border-stone-200 flex items-center justify-between bg-gradient-to-r from-chili-700 to-chili-600 text-white">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-lg">🔥</div>
+                <div>
+                    <p class="text-xs font-bold text-chili-100 uppercase tracking-wider">Menu Kasir</p>
+                    <p class="text-sm font-extrabold leading-tight">Sambal Samuda</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeLeftSidebar()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <nav class="flex-1 p-3 space-y-1.5 overflow-y-auto">
+            <button type="button" data-nav="beranda" onclick="switchTab('beranda')" class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-stone-700 hover:bg-stone-100 transition text-left">
+                <i data-lucide="layout-grid" class="w-4 h-4 text-chili-600 shrink-0"></i>
+                <span>Beranda Dashboard</span>
+            </button>
+            <button type="button" data-nav="transaksi" onclick="switchTab('transaksi')" class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-stone-700 hover:bg-stone-100 transition text-left">
+                <i data-lucide="receipt" class="w-4 h-4 text-chili-600 shrink-0"></i>
+                <span>Input Transaksi</span>
+            </button>
+            <button type="button" data-nav="klaim" onclick="switchTab('klaim')" class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-stone-700 hover:bg-stone-100 transition text-left">
+                <i data-lucide="gift" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                <span>Klaim Hadiah</span>
+            </button>
+            <button type="button" data-nav="daftar" onclick="switchTab('daftar')" class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-stone-700 hover:bg-stone-100 transition text-left">
+                <i data-lucide="user-plus" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                <span>Member Baru</span>
+            </button>
+            <button type="button" data-nav="database" onclick="switchTab('database')" class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-stone-700 hover:bg-stone-100 transition text-left">
+                <i data-lucide="database" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                <span>Data &amp; Riwayat</span>
+            </button>
+
+            <div class="pt-3 mt-3 border-t border-stone-200">
+                <button type="button" data-nav="settings" onclick="openAdminSettings()" class="sidebar-nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-bold text-stone-800 bg-stone-100 hover:bg-stone-200 transition text-left">
+                    <span class="flex items-center gap-3">
+                        <i data-lucide="settings" class="w-4 h-4 text-stone-700 shrink-0"></i>
+                        <span>Pengaturan Admin</span>
+                    </span>
+                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-stone-800 text-white">PIN</span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="p-3.5 border-t border-stone-200 bg-stone-50 text-[11px] text-stone-500">
+            <p class="font-bold text-stone-700">Firebase Firestore Cloud</p>
+            <p>Sinkronisasi real-time antar cabang &amp; perangkat.</p>
+        </div>
+    </aside>
+
+    <!-- KONTEN UTAMA APLIKASI -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+        <!-- ================================================================ -->
+        <!-- TAB 0: BERANDA DASHBOARD                                         -->
+        <!-- ================================================================ -->
+        <section id="tab-beranda" class="max-w-4xl mx-auto space-y-5">
+            <!-- Banner Sambutan Outlet -->
+            <div class="bg-gradient-to-br from-stone-900 via-stone-800 to-chili-950 text-white rounded-3xl p-5 sm:p-6 shadow-md relative overflow-hidden">
+                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[11px] font-extrabold">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Kasir Aktif • <span id="homeActiveBranchBadge">Cabang Pusat Samuda</span>
+                        </span>
+                        <h2 class="text-lg sm:text-2xl font-extrabold tracking-tight pt-1">
+                            Selamat Bertugas, Kasir!
+                        </h2>
+                        <p class="text-xs sm:text-sm text-stone-300">
+                            Pilih menu cepat di bawah untuk catat transaksi stempel, klaim hadiah, atau daftar member baru.
+                        </p>
+                    </div>
+                    <button type="button" onclick="switchTab('transaksi')" class="px-4 py-3 rounded-2xl bg-chili-600 hover:bg-chili-500 active:scale-95 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-chili-600/30 flex items-center justify-center gap-2 shrink-0 transition">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Mulai Transaksi</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 Kartu Statistik Ringkas -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-stone-200 shadow-2xs">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-extrabold text-stone-400 uppercase">Total Member</span>
+                        <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                        </span>
+                    </div>
+                    <p id="statTotalMembers" class="text-xl sm:text-2xl font-extrabold text-stone-900">0</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-stone-200 shadow-2xs">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-extrabold text-stone-400 uppercase">Siap Klaim</span>
+                        <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                            <i data-lucide="gift" class="w-3.5 h-3.5"></i>
+                        </span>
+                    </div>
+                    <p id="statEligibleRewards" class="text-xl sm:text-2xl font-extrabold text-amber-600">0</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-stone-200 shadow-2xs">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-extrabold text-stone-400 uppercase">Transaksi</span>
+                        <span class="w-7 h-7 rounded-lg bg-chili-50 text-chili-600 flex items-center justify-center">
+                            <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+                        </span>
+                    </div>
+                    <p id="statTotalTransactions" class="text-xl sm:text-2xl font-extrabold text-stone-900">0</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-stone-200 shadow-2xs">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-extrabold text-stone-400 uppercase">Tukar Hadiah</span>
+                        <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                        </span>
+                    </div>
+                    <p id="statTotalRedeemed" class="text-xl sm:text-2xl font-extrabold text-blue-600">0</p>
+                </div>
+            </div>
+
+            <!-- Grid Kotak Menu Operasional Kasir -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <button type="button" onclick="switchTab('transaksi')" class="group bg-white hover:border-chili-400 rounded-3xl p-5 border border-stone-200 shadow-2xs flex items-center justify-between gap-4 text-left transition active:scale-[0.99]">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-chili-600 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition shrink-0">
+                            <i data-lucide="receipt" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-stone-900">Input Transaksi</h3>
+                            <p class="text-xs text-stone-500 mt-0.5">Tambah stempel belanja &amp; kirim struk WA.</p>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-stone-300 group-hover:text-chili-600 transition shrink-0"></i>
+                </button>
+
+                <button type="button" onclick="switchTab('klaim')" class="group bg-white hover:border-amber-400 rounded-3xl p-5 border border-stone-200 shadow-2xs flex items-center justify-between gap-4 text-left transition active:scale-[0.99]">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition shrink-0">
+                            <i data-lucide="gift" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-stone-900">Klaim Hadiah</h3>
+                            <p class="text-xs text-stone-500 mt-0.5">Verifikasi kode penukaran menu gratis.</p>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-stone-300 group-hover:text-amber-600 transition shrink-0"></i>
+                </button>
+
+                <button type="button" onclick="switchTab('daftar')" class="group bg-white hover:border-emerald-400 rounded-3xl p-5 border border-stone-200 shadow-2xs flex items-center justify-between gap-4 text-left transition active:scale-[0.99]">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition shrink-0">
+                            <i data-lucide="user-plus" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-stone-900">Member Baru</h3>
+                            <p class="text-xs text-stone-500 mt-0.5">Daftarkan pelanggan &amp; buat kartu digital.</p>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-stone-300 group-hover:text-emerald-600 transition shrink-0"></i>
+                </button>
+
+                <button type="button" onclick="switchTab('database')" class="group bg-white hover:border-blue-400 rounded-3xl p-5 border border-stone-200 shadow-2xs flex items-center justify-between gap-4 text-left transition active:scale-[0.99]">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition shrink-0">
+                            <i data-lucide="database" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-stone-900">Data &amp; Riwayat</h3>
+                            <p class="text-xs text-stone-500 mt-0.5">Lihat database member, transaksi &amp; hadiah.</p>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-stone-300 group-hover:text-blue-600 transition shrink-0"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- TAB 1: INPUT TRANSAKSI (LAYOUT BERSAMPINGAN & MINIMALIS)          -->
+        <!-- ================================================================ -->
+        <section id="tab-transaksi" class="hidden space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="switchTab('beranda')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-xs sm:text-sm font-extrabold text-stone-700 shadow-2xs transition">
+                    <i data-lucide="arrow-left" class="w-4 h-4 text-chili-600"></i>
+                    <span>Kembali ke Beranda</span>
+                </button>
+                <span class="text-xs font-bold text-stone-400">Input Transaksi</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <!-- KOLOM KIRI (5 KOLOM): CARI MEMBER & KARTU MEMBER AKTIF -->
+                <div class="lg:col-span-5 space-y-3.5">
+                    <div class="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-2xs space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-chili-700">
+                                <span class="w-5 h-5 rounded-full bg-chili-600 text-white flex items-center justify-center text-[11px]">1</span>
+                                Cari Member Pelanggan
+                            </span>
+                            <button type="button" onclick="switchTab('daftar')" class="text-xs font-extrabold text-emerald-700 hover:underline">
+                                + Member Baru
+                            </button>
+                        </div>
+
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="memberSearchInput" oninput="handleMemberSearch(this.value)" placeholder="Ketik Nama, ID (SMD-...), atau No. WA..." autocomplete="off" class="w-full pl-10 pr-9 py-3 rounded-2xl bg-stone-50 border border-stone-200 focus:bg-white focus:border-chili-500 focus:ring-2 focus:ring-chili-500/20 text-sm font-bold text-stone-900 outline-none transition">
+                            <button type="button" id="clearMemberSearchBtn" onclick="clearMemberSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700">
+                                <i data-lucide="x-circle" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <!-- Hasil Pencarian Dinamis (Tersembunyi saat awal dibuka) -->
+                        <div id="memberSearchResultsList" class="hidden space-y-1.5 max-h-56 overflow-y-auto pt-1"></div>
+                    </div>
+
+                    <!-- Langkah 2: Kartu Member Aktif (Full Stamp Grid namun Minimalis & Ramping) -->
+                    <div id="selectedMemberCardContainer">
+                        <div class="bg-white rounded-3xl p-5 border border-dashed border-stone-300 text-center space-y-1.5">
+                            <div class="w-10 h-10 rounded-2xl bg-stone-100 text-stone-400 flex items-center justify-center mx-auto">
+                                <i data-lucide="credit-card" class="w-5 h-5"></i>
+                            </div>
+                            <p class="text-xs font-extrabold text-stone-600">Belum ada member dipilih</p>
+                            <p class="text-[11px] text-stone-400">Cari nama, ID member, atau nomor WhatsApp di atas.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KOLOM KANAN (7 KOLOM): INPUT TOTAL BELANJA & SIMPAN -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-2xs space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-chili-700">
+                            <span class="w-5 h-5 rounded-full bg-chili-600 text-white flex items-center justify-center text-[11px]">2</span>
+                            Masukkan Total Belanja
+                        </span>
+                        <span id="txRuleHintBadge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
+                            Rp 50.000 = 1 Stempel
+                        </span>
+                    </div>
+
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-base sm:text-lg font-extrabold text-stone-400">Rp</span>
+                        <input type="text" inputmode="numeric" id="txAmountInput" oninput="handleTxAmountFormattedInput(this)" placeholder="Contoh: 100.000" class="w-full pl-12 pr-20 py-4 rounded-2xl bg-stone-50 border-2 border-stone-200 focus:bg-white focus:border-chili-600 text-2xl sm:text-3xl font-mono font-extrabold text-stone-900 outline-none transition">
+                        <button type="button" onclick="clearTxAmount()" class="absolute right-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-xl bg-stone-200/80 hover:bg-stone-300 text-[11px] font-extrabold text-stone-700 transition">
+                            Hapus
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="addQuickNominal(25000)" class="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-xs font-extrabold text-stone-700 transition">+25rb</button>
+                        <button type="button" onclick="addQuickNominal(50000)" class="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-xs font-extrabold text-stone-700 transition">+50rb</button>
+                        <button type="button" onclick="addQuickNominal(75000)" class="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-xs font-extrabold text-stone-700 transition">+75rb</button>
+                        <button type="button" onclick="addQuickNominal(100000)" class="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-xs font-extrabold text-stone-700 transition">+100rb</button>
+                        <button type="button" onclick="addOneStampNominal()" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 active:scale-95 text-xs font-extrabold text-amber-900 border border-amber-300 transition flex items-center gap-1">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            <span>+1 Stempel</span>
+                        </button>
+                    </div>
+
+                    <div class="rounded-2xl bg-stone-900 text-white p-4 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-[11px] font-bold text-stone-400 uppercase tracking-wider">Stempel Didapat</p>
+                            <p id="txEarnedStampsPreview" class="text-xl sm:text-2xl font-extrabold text-amber-400">+0 Stempel</p>
+                            <p id="txStampCalculationDetail" class="text-[11px] text-stone-400 mt-0.5">Masukkan nominal belanja untuk menghitung stempel.</p>
+                        </div>
+                        <div id="txTotalAfterPreviewBox" class="text-right hidden">
+                            <p class="text-[11px] font-bold text-stone-400">Total Setelah Ini</p>
+                            <p id="txTotalAfterPreview" class="text-lg font-extrabold text-emerald-400">0 / 10</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                        <button type="button" onclick="processTransaction(true)" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold text-sm shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>Simpan &amp; Kirim Struk WA</span>
+                        </button>
+                        <button type="button" onclick="processTransaction(false)" class="w-full py-3.5 px-4 rounded-2xl bg-stone-800 hover:bg-stone-700 active:scale-[0.99] text-white font-extrabold text-sm flex items-center justify-center gap-2 transition">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>Simpan Transaksi Saja</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- TAB 2: KLAIM HADIAH                                              -->
+        <!-- ================================================================ -->
+        <section id="tab-klaim" class="hidden max-w-2xl mx-auto space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="switchTab('beranda')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-xs sm:text-sm font-extrabold text-stone-700 shadow-2xs transition">
+                    <i data-lucide="arrow-left" class="w-4 h-4 text-amber-600"></i>
+                    <span>Kembali ke Beranda</span>
+                </button>
+                <span class="text-xs font-bold text-stone-400">Klaim Hadiah</span>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-2xs border border-stone-200 p-5 sm:p-6 space-y-4">
+                <div>
+                    <h2 class="text-lg font-extrabold text-stone-900">Verifikasi Klaim Hadiah</h2>
+                    <p class="text-xs text-stone-500 mt-0.5">Masukkan kode klaim 8 karakter dari WhatsApp pelanggan, ID Member, atau nomor WhatsApp.</p>
+                </div>
+
+                <div class="relative">
+                    <i data-lucide="ticket" class="w-4 h-4 text-amber-600 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="claimSearchInput" oninput="handleClaimSearch(this.value)" placeholder="Contoh: R4K92NAX / SMD-1001 / 0812..." autocomplete="off" class="w-full pl-10 pr-10 py-3.5 rounded-2xl bg-stone-50 border border-stone-200 focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 text-sm sm:text-base font-mono font-bold text-stone-900 uppercase outline-none transition">
+                    <button type="button" id="clearClaimSearchBtn" onclick="clearClaimSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Kontainer Hasil Pencarian Klaim (Kosong saat awal dibuka) -->
+                <div id="claimResultContainer" class="hidden space-y-4 pt-2 border-t border-stone-100"></div>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- TAB 3: MEMBER BARU                                               -->
+        <!-- ================================================================ -->
+        <section id="tab-daftar" class="hidden max-w-2xl mx-auto space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="switchTab('beranda')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-xs sm:text-sm font-extrabold text-stone-700 shadow-2xs transition">
+                    <i data-lucide="arrow-left" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Kembali ke Beranda</span>
+                </button>
+                <span class="text-xs font-bold text-stone-400">Member Baru</span>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-2xs border border-stone-200 p-5 sm:p-6 space-y-4">
+                <div>
+                    <h2 class="text-lg font-extrabold text-stone-900">Pendaftaran Member Baru</h2>
+                    <p class="text-xs text-stone-500 mt-0.5">Pelanggan langsung mendapatkan ID Member unik dan kartu loyalty digital siap kirim ke WhatsApp.</p>
+                </div>
+
+                <form onsubmit="registerNewMember(event)" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-extrabold text-stone-700 mb-1">Nama Lengkap Pelanggan *</label>
+                        <input type="text" id="newMemberName" required placeholder="Contoh: Budi Santoso" class="w-full px-4 py-3 rounded-2xl bg-stone-50 border border-stone-200 focus:bg-white focus:border-emerald-500 text-sm font-bold text-stone-900 outline-none transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold text-stone-700 mb-1">Nomor WhatsApp *</label>
+                        <input type="tel" id="newMemberPhone" required placeholder="Contoh: 081234567890" class="w-full px-4 py-3 rounded-2xl bg-stone-50 border border-stone-200 focus:bg-white focus:border-emerald-500 text-sm font-mono font-bold text-stone-900 outline-none transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold text-stone-700 mb-1">Bonus Stempel Awal (Opsional)</label>
+                        <select id="newMemberInitialStamps" class="w-full px-4 py-3 rounded-2xl bg-stone-50 border border-stone-200 focus:bg-white focus:border-emerald-500 text-sm font-bold text-stone-900 outline-none transition">
+                            <option value="0">0 Stempel (Standar)</option>
+                            <option value="1">+1 Stempel Promo Member Baru</option>
+                            <option value="2">+2 Stempel Promo Spesial</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold text-sm shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition">
+                        <i data-lucide="user-check" class="w-4 h-4"></i>
+                        <span>Daftarkan Member Sekarang</span>
+                    </button>
+                </form>
+
+                <div id="newlyRegisteredCardBox" class="hidden pt-4 border-t border-stone-200 space-y-3">
+                    <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 rounded-2xl">
+                        <span class="text-xs font-extrabold text-emerald-800">Member Berhasil Terdaftar!</span>
+                        <button type="button" onclick="copyNewMemberId()" class="text-xs font-mono font-extrabold text-emerald-700 underline">
+                            Salin ID: <span id="newlyRegisteredIdText">SMD-0000</span>
+                        </button>
+                    </div>
+
+                    <div id="newlyRegisteredCardPreview"></div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="button" onclick="sendNewMemberTextWa()" class="py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                            <span>Kirim Info ID ke WA</span>
+                        </button>
+                        <button type="button" onclick="sendNewMemberImageWa()" class="py-3 px-4 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                            <i data-lucide="image" class="w-4 h-4"></i>
+                            <span>Unduh &amp; Kirim Kartu PNG</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- TAB 4: DATA & RIWAYAT TERPISAH (MINIMALIS & RAPI)                -->
+        <!-- ================================================================ -->
+        <section id="tab-database" class="hidden max-w-4xl mx-auto space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="switchTab('beranda')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-xs font-extrabold text-stone-700 shadow-2xs transition">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-blue-600"></i>
+                    <span>Kembali ke Beranda</span>
+                </button>
+                <span class="text-xs font-extrabold text-stone-500">Data &amp; Riwayat</span>
+            </div>
+
+            <!-- Bar Kontrol Terpadu: Sub-Tab Segmented + Pencarian Cepat -->
+            <div class="bg-white p-2.5 rounded-2xl border border-stone-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="grid grid-cols-3 sm:flex gap-1 bg-stone-100 p-1 rounded-xl">
+                    <button type="button" id="dbSubBtnMembers" onclick="switchDatabaseSubTab('members')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-stone-900 shadow-2xs transition">
+                        Member (<span id="dbCountMembers">0</span>)
+                    </button>
+                    <button type="button" id="dbSubBtnTransactions" onclick="switchDatabaseSubTab('transactions')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-stone-600 hover:text-stone-900 transition">
+                        Transaksi (<span id="dbCountTx">0</span>)
+                    </button>
+                    <button type="button" id="dbSubBtnRewards" onclick="switchDatabaseSubTab('rewards')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-stone-600 hover:text-stone-900 transition">
+                        Hadiah (<span id="dbCountRewards">0</span>)
+                    </button>
+                </div>
+
+                <div class="relative sm:w-56">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="dbUnifiedFilterInput" oninput="renderDatabaseTab()" placeholder="Filter data..." class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs font-bold text-stone-800 outline-none focus:border-blue-500">
+                </div>
+            </div>
+
+            <!-- Panel 1: Database Member Minimalis -->
+            <div id="dbPanelMembers" class="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-stone-50/80 border-b border-stone-200 text-[10px] font-extrabold uppercase tracking-wider text-stone-400">
+                                <th class="py-2.5 px-3.5">Pelanggan</th>
+                                <th class="py-2.5 px-3">Tanggal Join</th>
+                                <th class="py-2.5 px-3">Stempel</th>
+                                <th class="py-2.5 px-3 text-right">Transaksi &amp; Belanja</th>
+                                <th class="py-2.5 px-3.5 text-right">Tukar Hadiah</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dbMembersTableBody" class="divide-y divide-stone-100 text-xs"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Panel 2: Riwayat Transaksi Minimalis -->
+            <div id="dbPanelTransactions" class="hidden bg-white rounded-2xl border border-stone-200 shadow-2xs divide-y divide-stone-100">
+                <div id="dbTransactionsList" class="divide-y divide-stone-100"></div>
+            </div>
+
+            <!-- Panel 3: Riwayat Penukaran Hadiah Minimalis -->
+            <div id="dbPanelRewards" class="hidden bg-white rounded-2xl border border-stone-200 shadow-2xs divide-y divide-stone-100">
+                <div id="dbRewardsList" class="divide-y divide-stone-100"></div>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- TAB 5: PENGATURAN ADMIN (LAYOUT PENUH & LEGA)                    -->
+        <!-- ================================================================ -->
+        <section id="tab-settings" class="hidden space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="switchTab('beranda')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-xs sm:text-sm font-extrabold text-stone-700 shadow-2xs transition">
+                    <i data-lucide="arrow-left" class="w-4 h-4 text-stone-700"></i>
+                    <span>Kembali ke Beranda</span>
+                </button>
+                <span class="text-xs font-bold text-stone-400">Pengaturan Admin</span>
+            </div>
+
+            <div class="bg-stone-900 text-white rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base sm:text-lg font-extrabold">Panel Pengaturan Admin</h2>
+                    <p class="text-xs text-stone-400">Kelola aturan poin, daftar menu hadiah, tampilan kartu, WhatsApp, cabang &amp; database member.</p>
+                </div>
+                <button type="button" onclick="lockAndExitAdminSettings()" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-extrabold text-white self-start sm:self-auto transition">
+                    Kunci &amp; Keluar Admin
+                </button>
+            </div>
+
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                <button type="button" id="setSubBtnRules" onclick="switchSettingsSubTab('rules')" class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-chili-600 text-white shrink-0 transition">1. Aturan &amp; Menu Hadiah</button>
+                <button type="button" id="setSubBtnBranding" onclick="switchSettingsSubTab('branding')" class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-white border border-stone-200 text-stone-700 shrink-0 transition">2. Logo &amp; Desain Kartu</button>
+                <button type="button" id="setSubBtnWhatsapp" onclick="switchSettingsSubTab('whatsapp')" class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-white border border-stone-200 text-stone-700 shrink-0 transition">3. Template WhatsApp</button>
+                <button type="button" id="setSubBtnBranches" onclick="switchSettingsSubTab('branches')" class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-white border border-stone-200 text-stone-700 shrink-0 transition">4. Cabang &amp; PIN</button>
+                <button type="button" id="setSubBtnMembers" onclick="switchSettingsSubTab('members')" class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-white border border-stone-200 text-stone-700 shrink-0 transition">5. Kelola Member</button>
+            </div>
+
+            <!-- SUB-TAB 1: ATURAN STEMPEL & MENU HADIAH -->
+            <div id="settings-sub-rules" class="space-y-4">
+                <div class="bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
+                    <h3 class="text-sm font-extrabold text-stone-900">Aturan Perolehan Stempel</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-extrabold text-stone-700 mb-1">Nominal Belanja per 1 Stempel (Rp)</label>
+                            <input type="number" id="setMinSpendPerStamp" min="1000" step="1000" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-stone-700 mb-1">Target Maksimal Kotak di Kartu</label>
+                            <input type="number" id="setMaxStampsCard" min="3" max="20" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm font-bold">
+                        </div>
+                    </div>
+                    <button type="button" onclick="saveRulesSettings()" class="px-5 py-2.5 rounded-xl bg-chili-600 hover:bg-chili-500 text-white text-xs font-extrabold transition">
+                        Simpan Aturan Stempel
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-stone-900">Daftar Menu Hadiah (Bisa Banyak Pilihan)</h3>
+                        <p class="text-xs text-stone-500">Tambah, edit nama menu, ikon, atau jumlah stempel yang dibutuhkan untuk ditukar.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3.5 rounded-2xl bg-stone-50 border border-stone-200">
+                        <div class="sm:col-span-2">
+                            <input type="text" id="newRewardIcon" value="🍗" maxlength="4" placeholder="Ikon" class="w-full px-3 py-2.5 rounded-xl bg-white border border-stone-200 text-center text-base font-bold">
+                        </div>
+                        <div class="sm:col-span-5">
+                            <input type="text" id="newRewardName" placeholder="Nama Menu Hadiah (mis: Paket Ayam Bakar)" class="w-full px-3 py-2.5 rounded-xl bg-white border border-stone-200 text-xs sm:text-sm font-bold">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <input type="number" id="newRewardStamps" min="1" max="50" value="10" placeholder="Stempel" class="w-full px-3 py-2.5 rounded-xl bg-white border border-stone-200 text-xs sm:text-sm font-bold">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <button type="button" onclick="addRewardMenuItem()" class="w-full h-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition">
+                                + Tambah
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="adminRewardMenuList" class="space-y-2.5"></div>
+                </div>
+            </div>
+
+            <!-- SUB-TAB 2: LOGO & DESAIN KARTU -->
+            <div id="settings-sub-branding" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-7 bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
+                    <h3 class="text-sm font-extrabold text-stone-900">Identitas &amp; Warna Kartu Loyalty</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-extrabold text-stone-700 mb-1">Nama Usaha / Warung</label>
+                            <input type="text" id="setBrandName" oninput="livePreviewBranding()" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs sm:text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-stone-700 mb-1">Tagline Kartu</label>
+                            <input type="text" id="setCardTagline" oninput="livePreviewBranding()" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs sm:text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-stone-700 mb-1">Warna Utama Kartu</label>
+                            <input type="color" id="setCardColorPrimary" oninput="livePreviewBranding()" class="w-full h-10 rounded-xl border border-stone-200 cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-stone-700 mb-1">Warna Sekunder Kartu</label>
+                            <input type="color" id="setCardColorSecondary" oninput="livePreviewBranding()" class="w-full h-10 rounded-xl border border-stone-200 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-stone-100">
+                        <div>
+                            <label class="block text-xs font-extrabold text-stone-700 mb-1">Unggah Logo (Opsional)</label>
+                            <input type="file" accept="image/*" onchange="handleBrandingImageUpload(event, 'logoDataUrl')" class="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-stone-100 file:font-bold">
+                            <button type="button" onclick="clearBrandingAsset('logoDataUrl')" class="text-[11px] text-red-600 font-bold mt-1 block">Hapus Logo</button>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-stone-700 mb-1">Unggah Background Kartu</label>
+                            <input type="file" accept="image/*" onchange="handleBrandingImageUpload(event, 'cardBgDataUrl')" class="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-stone-100 file:font-bold">
+                            <button type="button" onclick="clearBrandingAsset('cardBgDataUrl')" class="text-[11px] text-red-600 font-bold mt-1 block">Hapus Background</button>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="saveBrandingSettings()" class="px-5 py-2.5 rounded-xl bg-chili-600 hover:bg-chili-500 text-white text-xs font-extrabold transition">
+                        Simpan Tampilan Kartu
+                    </button>
+                </div>
+
+                <div class="lg:col-span-5 bg-white rounded-3xl border border-stone-200 p-5 space-y-3">
+                    <p class="text-xs font-extrabold uppercase tracking-wider text-stone-500">Pratinjau Langsung Kartu</p>
+                    <div id="brandingLiveCardPreview"></div>
+                </div>
+            </div>
+
+            <!-- SUB-TAB 3: TEMPLATE WHATSAPP -->
+            <div id="settings-sub-whatsapp" class="hidden bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
+                <div>
+                    <h3 class="text-sm font-extrabold text-stone-900">Template Pesan WhatsApp Otomatis</h3>
+                    <p class="text-xs text-stone-500">Klik variabel di bawah untuk menyisipkan data otomatis ke kotak pesan yang aktif.</p>
+                </div>
+
+                <div id="waVariableChipsContainer" class="flex flex-wrap gap-1.5"></div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-extrabold text-stone-700 mb-1">1. Pesan Struk Transaksi &amp; Stempel</label>
+                        <textarea id="setWaTxTemplate" rows="4" onfocus="setActiveWaTextarea('setWaTxTemplate')" class="w-full p-3 rounded-2xl bg-stone-50 border border-stone-200 text-xs font-mono"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-stone-700 mb-1">2. Pesan Sambutan Member Baru</label>
+                        <textarea id="setWaWelcomeTemplate" rows="4" onfocus="setActiveWaTextarea('setWaWelcomeTemplate')" class="w-full p-3 rounded-2xl bg-stone-50 border border-stone-200 text-xs font-mono"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-stone-700 mb-1">3. Pesan Konfirmasi Penukaran Hadiah</label>
+                        <textarea id="setWaRedeemTemplate" rows="4" onfocus="setActiveWaTextarea('setWaRedeemTemplate')" class="w-full p-3 rounded-2xl bg-stone-50 border border-stone-200 text-xs font-mono"></textarea>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="saveWaTemplatesSettings()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition">
+                        Simpan Template WA
+                    </button>
+                    <button type="button" onclick="resetWaTemplatesToDefault()" class="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-extrabold transition">
+                        Reset Default
+                    </button>
+                </div>
+            </div>
+
+            <!-- SUB-TAB 4: CABANG & PIN ADMIN -->
+            <div id="settings-sub-branches" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
+                    <h3 class="text-sm font-extrabold text-stone-900">Kelola Daftar Cabang</h3>
+                    <div class="flex gap-2">
+                        <input type="text" id="newBranchNameInput" placeholder="Nama cabang baru..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs sm:text-sm font-bold">
+                        <button type="button" onclick="addNewBranch()" class="px-4 py-2.5 rounded-xl bg-stone-900 text-white text-xs font-extrabold">Tambah</button>
+                    </div>
+                    <div id="settingsBranchesList" class="space-y-2"></div>
+                </div>
+
+                <div class="bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
+                    <h3 class="text-sm font-extrabold text-stone-900">Keamanan PIN &amp; Reset Demo</h3>
+                    <div class="flex gap-2">
+                        <input type="password" id="newAdminPinInput" maxlength="6" placeholder="PIN Admin baru (4-6 digit)" class="flex-1 px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs sm:text-sm font-mono font-bold">
+                        <button type="button" onclick="saveNewAdminPin()" class="px-4 py-2.5 rounded-xl bg-chili-600 text-white text-xs font-extrabold">Ganti PIN</button>
+                    </div>
+                    <div class="pt-3 border-t border-stone-100">
+                        <button type="button" onclick="resetDemoData()" class="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-extrabold transition">
+                            Reset Ulang Data Awal Demo
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB-TAB 5: KELOLA & HAPUS DATABASE MEMBER -->
+            <div id="settings-sub-members" class="hidden bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-stone-900">Kelola &amp; Hapus Database Member</h3>
+                        <p class="text-xs text-stone-500">Admin dapat menyesuaikan stempel (+ / -) atau menghapus member secara permanen.</p>
+                    </div>
+                    <input type="text" id="adminMemberSearchInput" oninput="renderAdminMemberDatabase()" placeholder="Cari ID / Nama / WA..." class="px-3.5 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-bold sm:w-64">
+                </div>
+
+                <!-- Banner Konfirmasi Hapus Inline (Tanpa confirm()) -->
+                <div id="adminDeleteConfirmBar" class="hidden p-3.5 rounded-2xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p id="adminDeleteConfirmText" class="text-xs font-extrabold text-red-800"></p>
+                    <div class="flex gap-2 shrink-0">
+                        <button type="button" onclick="confirmDeleteMember()" class="px-3.5 py-1.5 rounded-xl bg-red-600 text-white text-xs font-extrabold">Ya, Hapus Permanen</button>
+                        <button type="button" onclick="cancelDeleteMember()" class="px-3.5 py-1.5 rounded-xl bg-white border border-stone-300 text-stone-700 text-xs font-extrabold">Batal</button>
+                    </div>
+                </div>
+
+                <div id="adminMemberDatabaseList" class="space-y-2.5"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL PIN ADMIN -->
+    <div id="adminPinModal" class="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-stone-900">Verifikasi PIN Admin</h3>
+                <button type="button" onclick="closeAdminPinModal()" class="p-1.5 rounded-xl bg-stone-100 text-stone-500 hover:text-stone-800">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p class="text-xs text-stone-500">Masukkan PIN untuk membuka Pengaturan Admin (Default: <span class="font-mono font-bold text-stone-800">1234</span>).</p>
+            <input type="password" id="adminPinInput" maxlength="6" onkeydown="if(event.key==='Enter') verifyAdminPin()" placeholder="••••" class="w-full py-3 px-4 rounded-2xl bg-stone-100 border border-stone-200 text-center text-2xl font-mono font-extrabold tracking-widest outline-none focus:border-chili-600">
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="closeAdminPinModal()" class="py-2.5 rounded-xl bg-stone-100 text-stone-700 text-xs font-extrabold">Batal</button>
+                <button type="button" onclick="verifyAdminPin()" class="py-2.5 rounded-xl bg-stone-900 text-white text-xs font-extrabold">Masuk Admin</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PRATINJAU & KIRIM WHATSAPP -->
+    <div id="waPreviewModal" class="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                        <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-sm font-extrabold text-stone-900">Kirim Pesan WhatsApp</h3>
+                        <p id="waModalRecipientInfo" class="text-[11px] font-bold text-stone-500"></p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeWaPreviewModal()" class="p-1.5 rounded-xl bg-stone-100 text-stone-500 hover:text-stone-800">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <textarea id="waModalMessageText" rows="8" readonly class="w-full p-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-xs font-mono text-stone-800 outline-none"></textarea>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="copyWaModalMessage()" class="py-3 px-3 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>Salin Teks</span>
+                </button>
+                <a id="waModalDirectLink" href="#" target="_blank" rel="noopener noreferrer" onclick="closeWaPreviewModal()" class="py-3 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                    <span>Buka WhatsApp</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT UTAMA APLIKASI + FIREBASE CLOUD FIRESTORE -->
+    <script>
+        /* =================================================================== */
+        /* KONFIGURASI FIREBASE FIRESTORE (PROJECT: kasir-loyalty-samuda)      */
+        /* =================================================================== */
+        const firebaseConfig = {
+            apiKey: "AIzaSyBbnIPQpnsRPwi2W4C3CN_eP64tOCY7w-A",
+            authDomain: "kasir-loyalty-samuda.firebaseapp.com",
+            projectId: "kasir-loyalty-samuda",
+            storageBucket: "kasir-loyalty-samuda.firebasestorage.app",
+            messagingSenderId: "643914265115",
+            appId: "1:643914265115:web:4572cf422712a15add7ebe"
+        };
+
+        let firestoreDb = null;
+        let firestoreDocRef = null;
+        let isApplyingRemoteSnapshot = false;
+
+        try {
+            if (window.firebase && !firebase.apps.length) {
+                firebase.initializeApp(firebaseConfig);
+            }
+            if (window.firebase && firebase.firestore) {
+                firestoreDb = firebase.firestore();
+                firestoreDocRef = firestoreDb.collection('loyalty_samuda').doc('main_state');
+            }
+        } catch (fbErr) {
+            console.warn('Firebase init fallback to local mode:', fbErr);
+        }
+
+        function setCloudSyncStatus(status, label) {
+            const badge = document.getElementById('cloudSyncBadge');
+            const dot = document.getElementById('cloudSyncDot');
+            const text = document.getElementById('cloudSyncText');
+            if (!badge || !dot || !text) return;
+
+            text.textContent = label;
+            badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-extrabold shrink-0';
+            dot.className = 'w-1.5 h-1.5 rounded-full';
+
+            if (status === 'syncing') {
+                badge.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-700');
+                dot.classList.add('bg-amber-500', 'animate-ping');
+            } else if (status === 'offline') {
+                badge.classList.add('bg-stone-100', 'border-stone-200', 'text-stone-600');
+                dot.classList.add('bg-stone-400');
+            } else {
+                badge.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-700');
+                dot.classList.add('bg-emerald-500', 'animate-pulse');
+            }
+        }
+
+        /* =================================================================== */
+        /* STATE LOKAL + SINKRONISASI CLOUD                                    */
+        /* =================================================================== */
+        const STORAGE_KEY = 'samuda_loyalty_kasir_v5';
+
+        const DEFAULT_WA_TEMPLATES = {
+            tx: `🔥 *{BRAND_NAME}*\nHalo Kak *{MEMBER_NAME}* ({MEMBER_ID}),\nTerima kasih telah berbelanja di *{BRANCH}*!\n\n🧾 Nominal: *{AMOUNT}*\n⭐ Stempel Baru: *+{EARNED_STAMPS} Stempel*\n📊 Total Stempel: *{CURRENT_STAMPS}/{TARGET_STAMPS}*\n{STAMP_GRID}\n{CLAIM_INFO}\nSimpan pesan ini sebagai bukti stempel digital Anda.`,
+            welcome: `🎉 *Selamat Datang di {BRAND_NAME}!*\nHalo Kak *{MEMBER_NAME}*,\nPendaftaran member Anda di *{BRANCH}* telah berhasil.\n\n🆔 ID Member: *{MEMBER_ID}*\n⭐ Stempel Awal: *{CURRENT_STAMPS}/{TARGET_STAMPS}*\n\nTunjukkan ID Member atau nomor WhatsApp ini setiap transaksi untuk mengumpulkan stempel & tukar menu gratis!`,
+            redeem: `🎁 *Konfirmasi Penukaran Hadiah — {BRAND_NAME}*\nHalo Kak *{MEMBER_NAME}* ({MEMBER_ID}),\nPenukaran hadiah Anda di *{BRANCH}* berhasil diproses!\n\n🍽️ Hadiah: *{REWARD_NAME}*\n🎟️ Kode Klaim: *{CLAIM_CODE}*\n⭐ Sisa Stempel: *{CURRENT_STAMPS}/{TARGET_STAMPS}*\n\nTerima kasih sudah menjadi pelanggan setia kami!`
+        };
+
+        function getTodayFormattedDate() {
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const d = new Date();
+            return `${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        function getNowDateTimeString() {
+            const d = new Date();
+            return `${getTodayFormattedDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function createDefaultState() {
+            return {
+                activeTab: 'beranda',
+                activeBranch: 'Cabang Pusat Samuda',
+                adminPin: '1234',
+                updatedAt: Date.now(),
+                settings: {
+                    brandName: 'Warung Sambal Samuda Nusantara',
+                    cardTagline: 'Kartu Stempel Pelanggan Setia',
+                    minSpendPerStamp: 50000,
+                    maxStampsCard: 10,
+                    cardColorPrimary: '#991b1b',
+                    cardColorSecondary: '#d97706',
+                    logoDataUrl: '',
+                    cardBgDataUrl: '',
+                    branches: ['Cabang Pusat Samuda', 'Cabang Sampit Kota', 'Cabang Palangka Raya'],
+                    rewardMenus: [
+                        { id: 'RWD-1', icon: '🥤', name: 'Gratis Es Teh Jumbo / Sambal Ekstra', stampsRequired: 5 },
+                        { id: 'RWD-2', icon: '🍗', name: 'Gratis Paket Ayam Penyet + Es Teh', stampsRequired: 10 }
+                    ],
+                    waTemplates: { ...DEFAULT_WA_TEMPLATES }
+                },
+                members: [
+                    {
+                        id: 'SMD-1001',
+                        name: 'Rina Marlina',
+                        phone: '6281255443322',
+                        stamps: 8,
+                        totalTransactions: 4,
+                        totalSpend: 400000,
+                        totalRedeemed: 1,
+                        joinDate: '12 Okt 2026',
+                        branch: 'Cabang Pusat Samuda',
+                        claimCode: 'R4K92NAX'
+                    },
+                    {
+                        id: 'SMD-1002',
+                        name: 'Ahmad Fauzi',
+                        phone: '6285299887766',
+                        stamps: 10,
+                        totalTransactions: 6,
+                        totalSpend: 550000,
+                        totalRedeemed: 1,
+                        joinDate: '03 Nov 2026',
+                        branch: 'Cabang Sampit Kota',
+                        claimCode: '9M3P7AHD'
+                    },
+                    {
+                        id: 'SMD-1003',
+                        name: 'Siti Aminah',
+                        phone: '6281344556677',
+                        stamps: 3,
+                        totalTransactions: 2,
+                        totalSpend: 150000,
+                        totalRedeemed: 0,
+                        joinDate: '28 Nov 2026',
+                        branch: 'Cabang Pusat Samuda',
+                        claimCode: ''
+                    }
+                ],
+                transactions: [
+                    {
+                        id: 'TX-9001',
+                        memberId: 'SMD-1002',
+                        memberName: 'Ahmad Fauzi',
+                        amount: 100000,
+                        earnedStamps: 2,
+                        branch: 'Cabang Sampit Kota',
+                        timestamp: '09 Des 2026 13:20'
+                    },
+                    {
+                        id: 'TX-9002',
+                        memberId: 'SMD-1001',
+                        memberName: 'Rina Marlina',
+                        amount: 150000,
+                        earnedStamps: 3,
+                        branch: 'Cabang Pusat Samuda',
+                        timestamp: '09 Des 2026 18:45'
+                    }
+                ],
+                rewardLogs: [
+                    {
+                        id: 'CLM-501',
+                        memberId: 'SMD-1001',
+                        memberName: 'Rina Marlina',
+                        rewardName: 'Gratis Es Teh Jumbo / Sambal Ekstra',
+                        stampsUsed: 5,
+                        claimCode: '7R5K9LMN',
+                        branch: 'Cabang Pusat Samuda',
+                        timestamp: '01 Des 2026 12:15'
+                    }
+                ]
+            };
+        }
+
+        function mergeWithDefaultState(rawObj) {
+            const def = createDefaultState();
+            const parsed = rawObj || {};
+            const merged = {
+                ...def,
+                ...parsed,
+                settings: {
+                    ...def.settings,
+                    ...(parsed.settings || {}),
+                    waTemplates: {
+                        ...DEFAULT_WA_TEMPLATES,
+                        ...((parsed.settings && parsed.settings.waTemplates) || {})
+                    }
+                }
+            };
+            if (!Array.isArray(merged.settings.rewardMenus) || merged.settings.rewardMenus.length === 0) {
+                merged.settings.rewardMenus = def.settings.rewardMenus;
+            }
+            if (!Array.isArray(merged.members)) merged.members = def.members;
+            if (!Array.isArray(merged.transactions)) merged.transactions = def.transactions;
+            if (!Array.isArray(merged.rewardLogs)) merged.rewardLogs = def.rewardLogs;
+            if (merged.activeTab === 'settings') {
+                merged.activeTab = 'beranda';
+            }
+            return merged;
+        }
+
+        let appState = loadState();
+        let selectedMemberId = null;
+        let lastRegisteredMemberId = null;
+        let isAdminUnlocked = false;
+        let activeDbSubTab = 'members';
+        let activeSettingsSubTab = 'rules';
+        let activeWaTextareaId = 'setWaTxTemplate';
+        let pendingDeleteMemberId = null;
+        let isProcessingTx = false;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return createDefaultState();
+                return mergeWithDefaultState(JSON.parse(raw));
+            } catch (e) {
+                return createDefaultState();
+            }
+        }
+
+        function saveState(pushToCloud = true) {
+            appState.updatedAt = Date.now();
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                showToast('Penyimpanan lokal penuh. Hapus gambar latar yang terlalu besar.', 'error');
+            }
+
+            if (pushToCloud && firestoreDocRef && !isApplyingRemoteSnapshot) {
+                setCloudSyncStatus('syncing', 'Menyimpan Cloud...');
+                const payload = {
+                    adminPin: appState.adminPin,
+                    updatedAt: appState.updatedAt,
+                    settings: appState.settings,
+                    members: appState.members,
+                    transactions: appState.transactions,
+                    rewardLogs: appState.rewardLogs
+                };
+                firestoreDocRef.set(payload, { merge: true })
+                    .then(() => {
+                        setCloudSyncStatus('online', 'Cloud Sync Aktif');
+                    })
+                    .catch(err => {
+                        console.warn('Firestore write warning:', err);
+                        setCloudSyncStatus('offline', 'Mode Lokal (Cek Rules)');
+                    });
+            }
+        }
+
+        function initFirebaseRealtimeSync() {
+            if (!firestoreDocRef) {
+                setCloudSyncStatus('offline', 'Mode Lokal');
+                return;
+            }
+
+            setCloudSyncStatus('syncing', 'Menghubungkan...');
+            firestoreDocRef.onSnapshot(
+                doc => {
+                    if (!doc.exists) {
+                        // Inisialisasi dokumen awal di Firestore jika belum ada
+                        saveState(true);
+                        return;
+                    }
+                    const remoteData = doc.data();
+                    if (!remoteData) return;
+
+                    isApplyingRemoteSnapshot = true;
+                    try {
+                        const preservedTab = appState.activeTab;
+                        const preservedBranch = appState.activeBranch;
+                        appState = mergeWithDefaultState({
+                            ...remoteData,
+                            activeTab: preservedTab,
+                            activeBranch: appState.settings.branches.includes(preservedBranch)
+                                ? preservedBranch
+                                : (remoteData.settings?.branches?.[0] || 'Cabang Pusat Samuda')
+                        });
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+
+                        renderHeaderAndBranches();
+                        updateHomeDashboardStats();
+                        updateRuleHintBadge();
+                        if (selectedMemberId) renderSelectedMemberCard();
+                        if (appState.activeTab === 'database') renderDatabaseTab();
+                        if (appState.activeTab === 'settings' && isAdminUnlocked) populateSettingsForms();
+                        refreshIcons();
+                        setCloudSyncStatus('online', 'Cloud Sync Aktif');
+                    } finally {
+                        isApplyingRemoteSnapshot = false;
+                    }
+                },
+                err => {
+                    console.warn('Firestore listener error:', err);
+                    setCloudSyncStatus('offline', 'Mode Lokal (Offline)');
+                }
+            );
+        }
+
+        function refreshIcons() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+
+        function formatRupiah(num) {
+            const val = Number(num) || 0;
+            return 'Rp ' + val.toLocaleString('id-ID');
+        }
+
+        function normalizePhoneTo62(rawPhone) {
+            let digits = String(rawPhone || '').replace(/\D/g, '');
+            if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+            else if (digits.startsWith('8')) digits = '62' + digits;
+            return digits;
+        }
+
+        function getMinRewardStamps() {
+            const menus = appState.settings.rewardMenus || [];
+            if (menus.length === 0) return appState.settings.maxStampsCard || 10;
+            return Math.min(...menus.map(m => Number(m.stampsRequired) || 10));
+        }
+
+        function randomIndex(max) {
+            if (max <= 0) return 0;
+            if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+                const arr = new Uint32Array(1);
+                window.crypto.getRandomValues(arr);
+                return arr[0] % max;
+            }
+            return Math.floor(Math.random() * max);
+        }
+
+        function shuffleChars(str) {
+            const arr = String(str || '').split('');
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = randomIndex(i + 1);
+                const tmp = arr[i];
+                arr[i] = arr[j];
+                arr[j] = tmp;
+            }
+            return arr.join('');
+        }
+
+        function generateClaimCode(memberName = '') {
+            const cleanLetters = Array.from(
+                new Set(
+                    String(memberName || '')
+                        .toUpperCase()
+                        .replace(/[^A-Z]/g, '')
+                        .split('')
+                )
+            );
+
+            const nameLetters = [];
+            for (let i = 0; i < Math.min(2, cleanLetters.length); i++) {
+                nameLetters.push(cleanLetters[randomIndex(cleanLetters.length)]);
+            }
+            while (nameLetters.length < 2) {
+                const fallbackAlpha = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+                nameLetters.push(fallbackAlpha.charAt(randomIndex(fallbackAlpha.length)));
+            }
+
+            const digits = '0123456789';
+            const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+            const mixedPool = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
+
+            const usedCodes = new Set([
+                ...(appState.members || []).map(m => String(m.claimCode || '').toUpperCase()),
+                ...(appState.rewardLogs || []).map(l => String(l.claimCode || '').toUpperCase())
+            ]);
+
+            let code = '';
+            let attempts = 0;
+            do {
+                const d1 = digits.charAt(randomIndex(digits.length));
+                const d2 = digits.charAt(randomIndex(digits.length));
+                const d3 = digits.charAt(randomIndex(digits.length));
+                const l1 = letters.charAt(randomIndex(letters.length));
+                const m1 = mixedPool.charAt(randomIndex(mixedPool.length));
+                const m2 = mixedPool.charAt(randomIndex(mixedPool.length));
+
+                const rawCombo = `${nameLetters.join('')}${d1}${d2}${d3}${l1}${m1}${m2}`;
+                code = shuffleChars(rawCombo).slice(0, 8);
+                attempts++;
+            } while (usedCodes.has(code) && attempts < 200);
+
+            return code;
+        }
+
+        function syncMemberClaimCode(member) {
+            const minReq = getMinRewardStamps();
+            if (member.stamps >= minReq) {
+                if (!member.claimCode) member.claimCode = generateClaimCode(member.name);
+            } else {
+                member.claimCode = '';
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-stone-900 text-white border-emerald-500',
+                error: 'bg-red-700 text-white border-red-300',
+                info: 'bg-stone-800 text-white border-amber-400'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border-l-4 shadow-xl text-xs sm:text-sm font-bold flex items-center justify-between gap-3 transition-all ${styles[type] || styles.success}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 250);
+            }, 3200);
+        }
+
+        /* =================================================================== */
+        /* NAVIGASI SIDEBAR, TAB, HEADER & BERANDA DASHBOARD                   */
+        /* =================================================================== */
+        function toggleLeftSidebar() {
+            const sidebar = document.getElementById('leftSidebar');
+            const backdrop = document.getElementById('leftSidebarBackdrop');
+            if (!sidebar || !backdrop) return;
+            const isClosed = sidebar.classList.contains('-translate-x-full');
+            if (isClosed) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                closeLeftSidebar();
+            }
+        }
+
+        function closeLeftSidebar() {
+            const sidebar = document.getElementById('leftSidebar');
+            const backdrop = document.getElementById('leftSidebarBackdrop');
+            if (sidebar) sidebar.classList.add('-translate-x-full');
+            if (backdrop) backdrop.classList.add('hidden');
+        }
+
+        function renderHeaderAndBranches() {
+            const s = (appState && appState.settings) ? appState.settings : createDefaultState().settings;
+            const nameEl = document.getElementById('headerBrandName');
+            if (nameEl) nameEl.textContent = s.brandName || 'Warung Sambal Samuda Nusantara';
+
+            const logoEl = document.getElementById('headerBrandLogo');
+            if (logoEl) {
+                if (s.logoDataUrl) {
+                    logoEl.innerHTML = `<img src="${s.logoDataUrl}" alt="Logo" class="w-full h-full object-cover">`;
+                } else {
+                    logoEl.textContent = '🔥';
+                }
+            }
+
+            const select = document.getElementById('activeBranchSelect');
+            if (select) {
+                const branches = Array.isArray(s.branches) && s.branches.length > 0
+                    ? s.branches
+                    : ['Cabang Pusat Samuda'];
+                select.innerHTML = branches.map(b =>
+                    `<option value="${b}" ${b === appState.activeBranch ? 'selected' : ''}>${b}</option>`
+                ).join('');
+            }
+
+            const homeBadge = document.getElementById('homeActiveBranchBadge');
+            if (homeBadge) homeBadge.textContent = appState.activeBranch || 'Cabang Pusat Samuda';
+        }
+
+        function switchTab(tabName) {
+            closeLeftSidebar();
+
+            if (tabName === 'settings' && !isAdminUnlocked) {
+                openAdminSettings();
+                return;
+            }
+
+            const tabs = ['beranda', 'transaksi', 'klaim', 'daftar', 'database', 'settings'];
+            tabs.forEach(t => {
+                const sec = document.getElementById(`tab-${t}`);
+                if (sec) sec.classList.toggle('hidden', t !== tabName);
+            });
+
+            document.querySelectorAll('.sidebar-nav-btn').forEach(btn => {
+                const isActive = btn.getAttribute('data-nav') === tabName;
+                btn.classList.toggle('bg-chili-50', isActive);
+                btn.classList.toggle('text-chili-700', isActive);
+            });
+
+            appState.activeTab = tabName;
+            saveState(false);
+
+            if (tabName === 'beranda') updateHomeDashboardStats();
+            if (tabName === 'transaksi') updateRuleHintBadge();
+            if (tabName === 'database') renderDatabaseTab();
+            if (tabName === 'settings') populateSettingsForms();
+            refreshIcons();
+        }
+
+        function handleActiveBranchChange(branchName) {
+            appState.activeBranch = branchName;
+            saveState(false);
+            const homeBadge = document.getElementById('homeActiveBranchBadge');
+            if (homeBadge) homeBadge.textContent = branchName;
+            showToast(`Cabang aktif diganti ke: ${branchName}`, 'info');
+        }
+
+        function updateHomeDashboardStats() {
+            const minReq = getMinRewardStamps();
+            const eligibleCount = appState.members.filter(m => m.stamps >= minReq).length;
+
+            const elMembers = document.getElementById('statTotalMembers');
+            const elEligible = document.getElementById('statEligibleRewards');
+            const elTx = document.getElementById('statTotalTransactions');
+            const elRedeemed = document.getElementById('statTotalRedeemed');
+
+            if (elMembers) elMembers.textContent = appState.members.length;
+            if (elEligible) elEligible.textContent = eligibleCount;
+            if (elTx) elTx.textContent = appState.transactions.length;
+            if (elRedeemed) elRedeemed.textContent = appState.rewardLogs.length;
+        }
+
+        function updateRuleHintBadge() {
+            const badge = document.getElementById('txRuleHintBadge');
+            if (badge) {
+                badge.textContent = `${formatRupiah(appState.settings.minSpendPerStamp)} = 1 Stempel`;
+            }
+        }
+
+        /* =================================================================== */
+        /* KARTU LOYALTY DIGITAL & STEMPEL ASCII                               */
+        /* =================================================================== */
+        function buildAsciiStampGrid(currentStamps, targetStamps) {
+            const total = Math.max(1, Number(targetStamps) || 10);
+            const filled = Math.min(total, Math.max(0, Number(currentStamps) || 0));
+            const cells = [];
+            for (let i = 0; i < total; i++) {
+                cells.push(i < filled ? '🔥' : '⬜');
+            }
+            const mid = Math.ceil(total / 2);
+            if (total > 5) {
+                return `${cells.slice(0, mid).join(' ')}\n${cells.slice(mid).join(' ')}`;
+            }
+            return cells.join(' ');
+        }
+
+        function buildLoyaltyCardHtml(member, compact = false) {
+            const s = appState.settings;
+            const maxSlots = Math.max(1, Number(s.maxStampsCard) || 10);
+            const stamps = Math.max(0, Number(member.stamps) || 0);
+            const minReq = getMinRewardStamps();
+            const isReady = stamps >= minReq;
+
+            const bgStyle = s.cardBgDataUrl
+                ? `background-image: linear-gradient(135deg, rgba(24,24,27,0.84), rgba(127,29,29,0.82)), url('${s.cardBgDataUrl}'); background-size: cover; background-position: center;`
+                : `background: linear-gradient(135deg, ${s.cardColorPrimary}, ${s.cardColorSecondary});`;
+
+            const gridCols = maxSlots <= 6 ? 'grid-cols-6' : 'grid-cols-5';
+            let slotsHtml = '';
+            for (let i = 1; i <= maxSlots; i++) {
+                const filled = i <= stamps;
+                slotsHtml += `
+                    <div class="${compact ? 'h-8 text-xs' : 'h-10 text-sm'} rounded-xl flex items-center justify-center font-extrabold border transition ${
+                        filled
+                            ? 'bg-white text-chili-700 border-white shadow-xs animate-stamp'
+                            : 'bg-black/20 text-white/45 border-white/20'
+                    }">
+                        ${filled ? '🔥' : i}
+                    </div>
+                `;
+            }
+
+            return `
+                <div style="${bgStyle}" class="rounded-3xl ${compact ? 'p-4' : 'p-5'} text-white shadow-lg relative overflow-hidden space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-[10px] font-extrabold uppercase tracking-wider text-white/75 truncate">${s.cardTagline}</p>
+                            <h4 class="${compact ? 'text-base' : 'text-lg'} font-extrabold truncate leading-tight">${member.name}</h4>
+                            <p class="text-[11px] font-mono text-white/85">${member.id} • +${member.phone}</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="inline-block px-2.5 py-1 rounded-xl bg-black/30 backdrop-blur-xs text-xs font-extrabold">
+                                ${stamps} / ${maxSlots}
+                            </span>
+                            ${isReady ? `<p class="text-[10px] font-extrabold text-amber-200 mt-1">Siap Klaim!</p>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="grid ${gridCols} gap-1.5">
+                        ${slotsHtml}
+                    </div>
+
+                    ${isReady && member.claimCode ? `
+                        <div class="px-3 py-1.5 rounded-xl bg-black/30 border border-white/20 flex items-center justify-between text-[11px]">
+                            <span class="text-white/80 font-bold">Kode Klaim Aktif:</span>
+                            <span class="font-mono font-extrabold text-amber-300 tracking-wider">${member.claimCode}</span>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        /* =================================================================== */
+        /* TAB 1: PENCARIAN MEMBER & INPUT TRANSAKSI                           */
+        /* =================================================================== */
+        function handleMemberSearch(query) {
+            const q = String(query || '').trim().toLowerCase();
+            const clearBtn = document.getElementById('clearMemberSearchBtn');
+            const resultsBox = document.getElementById('memberSearchResultsList');
+
+            if (clearBtn) clearBtn.classList.toggle('hidden', q.length === 0);
+
+            if (!q) {
+                resultsBox.classList.add('hidden');
+                resultsBox.innerHTML = '';
+                return;
+            }
+
+            const digitsOnly = q.replace(/\D/g, '');
+            const matches = appState.members.filter(m =>
+                m.name.toLowerCase().includes(q) ||
+                m.id.toLowerCase().includes(q) ||
+                (digitsOnly.length > 0 && m.phone.includes(digitsOnly))
+            );
+
+            resultsBox.classList.remove('hidden');
+            if (matches.length === 0) {
+                resultsBox.innerHTML = `<p class="text-xs text-stone-400 px-3 py-2">Member tidak ditemukan.</p>`;
+                return;
+            }
+
+            resultsBox.innerHTML = matches.slice(0, 6).map(m => `
+                <button type="button" onclick="selectMember('${m.id}')" class="w-full p-2.5 rounded-xl bg-stone-50 hover:bg-chili-50 border border-stone-200 hover:border-chili-300 flex items-center justify-between text-left transition">
+                    <div>
+                        <p class="text-xs font-extrabold text-stone-900">${m.name}</p>
+                        <p class="text-[11px] font-mono text-stone-500">${m.id} • +${m.phone}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-extrabold">
+                        ${m.stamps} Stempel
+                    </span>
+                </button>
+            `).join('');
+        }
+
+        function clearMemberSearch() {
+            const input = document.getElementById('memberSearchInput');
+            if (input) input.value = '';
+            handleMemberSearch('');
+        }
+
+        function selectMember(memberId) {
+            selectedMemberId = memberId;
+            const member = appState.members.find(m => m.id === memberId);
+            if (!member) return;
+
+            const input = document.getElementById('memberSearchInput');
+            if (input) input.value = `${member.name} (${member.id})`;
+            const resultsBox = document.getElementById('memberSearchResultsList');
+            if (resultsBox) resultsBox.classList.add('hidden');
+
+            renderSelectedMemberCard();
+            updateStampPreview();
+        }
+
+        function renderSelectedMemberCard() {
+            const container = document.getElementById('selectedMemberCardContainer');
+            if (!container) return;
+
+            const member = appState.members.find(m => m.id === selectedMemberId);
+            if (!member) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-5 border border-dashed border-stone-300 text-center space-y-1.5">
+                        <div class="w-10 h-10 rounded-2xl bg-stone-100 text-stone-400 flex items-center justify-center mx-auto">
+                            <i data-lucide="credit-card" class="w-5 h-5"></i>
+                        </div>
+                        <p class="text-xs font-extrabold text-stone-600">Belum ada member dipilih</p>
+                        <p class="text-[11px] text-stone-400">Cari nama, ID member, atau nomor WhatsApp di atas.</p>
+                    </div>
+                `;
+                refreshIcons();
+                return;
+            }
+
+            container.innerHTML = buildLoyaltyCardHtml(member, true);
+            refreshIcons();
+        }
+
+        function parseFormattedRupiahInput(rawVal) {
+            const digits = String(rawVal || '').replace(/\D/g, '');
+            return parseInt(digits, 10) || 0;
+        }
+
+        function setTxAmountValue(numVal) {
+            const input = document.getElementById('txAmountInput');
+            if (!input) return;
+            const clean = Math.max(0, Math.round(Number(numVal) || 0));
+            input.value = clean > 0 ? clean.toLocaleString('id-ID') : '';
+            updateStampPreview();
+        }
+
+        function handleTxAmountFormattedInput(inputEl) {
+            const numeric = parseFormattedRupiahInput(inputEl.value);
+            inputEl.value = numeric > 0 ? numeric.toLocaleString('id-ID') : '';
+            updateStampPreview();
+        }
+
+        function addQuickNominal(amountToAdd) {
+            const input = document.getElementById('txAmountInput');
+            const current = parseFormattedRupiahInput(input ? input.value : '');
+            setTxAmountValue(current + amountToAdd);
+        }
+
+        function addOneStampNominal() {
+            const step = Number(appState.settings.minSpendPerStamp) || 50000;
+            addQuickNominal(step);
+        }
+
+        function clearTxAmount() {
+            setTxAmountValue(0);
+        }
+
+        function updateStampPreview() {
+            const input = document.getElementById('txAmountInput');
+            const amount = parseFormattedRupiahInput(input ? input.value : '');
+            const minSpend = Math.max(1000, Number(appState.settings.minSpendPerStamp) || 50000);
+            const earned = Math.floor(amount / minSpend);
+
+            const earnedEl = document.getElementById('txEarnedStampsPreview');
+            const detailEl = document.getElementById('txStampCalculationDetail');
+            const afterBox = document.getElementById('txTotalAfterPreviewBox');
+            const afterEl = document.getElementById('txTotalAfterPreview');
+
+            if (earnedEl) earnedEl.textContent = `+${earned} Stempel`;
+            if (detailEl) {
+                detailEl.textContent = amount > 0
+                    ? `Belanja ${formatRupiah(amount)} ÷ ${formatRupiah(minSpend)}`
+                    : 'Masukkan nominal belanja untuk menghitung stempel.';
+            }
+
+            const member = appState.members.find(m => m.id === selectedMemberId);
+            if (member && afterBox && afterEl) {
+                afterBox.classList.remove('hidden');
+                afterEl.textContent = `${member.stamps + earned} / ${appState.settings.maxStampsCard}`;
+            } else if (afterBox) {
+                afterBox.classList.add('hidden');
+            }
+        }
+
+        function processTransaction(sendWaAfter) {
+            if (isProcessingTx) return;
+            const member = appState.members.find(m => m.id === selectedMemberId);
+            if (!member) {
+                showToast('Pilih member pelanggan terlebih dahulu!', 'error');
+                return;
+            }
+
+            const amount = parseFormattedRupiahInput(document.getElementById('txAmountInput')?.value || '');
+            if (amount <= 0) {
+                showToast('Masukkan nominal total belanja terlebih dahulu!', 'error');
+                return;
+            }
+
+            isProcessingTx = true;
+            try {
+                const minSpend = Math.max(1000, Number(appState.settings.minSpendPerStamp) || 50000);
+                const earnedStamps = Math.floor(amount / minSpend);
+
+                member.stamps = (Number(member.stamps) || 0) + earnedStamps;
+                member.totalTransactions = (Number(member.totalTransactions) || 0) + 1;
+                member.totalSpend = (Number(member.totalSpend) || 0) + amount;
+                syncMemberClaimCode(member);
+
+                const newTx = {
+                    id: 'TX-' + Date.now().toString().slice(-5),
+                    memberId: member.id,
+                    memberName: member.name,
+                    amount: amount,
+                    earnedStamps: earnedStamps,
+                    branch: appState.activeBranch,
+                    timestamp: getNowDateTimeString()
+                };
+                appState.transactions.unshift(newTx);
+                saveState(true);
+
+                renderSelectedMemberCard();
+                clearTxAmount();
+                updateHomeDashboardStats();
+                showToast(`Transaksi tersimpan! ${member.name} +${earnedStamps} stempel.`, 'success');
+
+                if (sendWaAfter) {
+                    const msg = compileWaMessage(appState.settings.waTemplates.tx, member, {
+                        amount: formatRupiah(amount),
+                        earnedStamps: earnedStamps
+                    });
+                    openWaPreviewModal(member, msg);
+                }
+            } finally {
+                setTimeout(() => { isProcessingTx = false; }, 350);
+            }
+        }
+
+        /* =================================================================== */
+        /* TAB 2: KLAIM HADIAH                                                 */
+        /* =================================================================== */
+        function handleClaimSearch(query) {
+            const q = String(query || '').trim().toLowerCase();
+            const clearBtn = document.getElementById('clearClaimSearchBtn');
+            const container = document.getElementById('claimResultContainer');
+
+            if (clearBtn) clearBtn.classList.toggle('hidden', q.length === 0);
+
+            if (!q) {
+                container.classList.add('hidden');
+                container.innerHTML = '';
+                return;
+            }
+
+            const digitsOnly = q.replace(/\D/g, '');
+            const member = appState.members.find(m =>
+                (m.claimCode && m.claimCode.toLowerCase() === q) ||
+                m.id.toLowerCase() === q ||
+                m.id.toLowerCase().includes(q) ||
+                m.name.toLowerCase().includes(q) ||
+                (digitsOnly.length >= 4 && m.phone.includes(digitsOnly))
+            );
+
+            container.classList.remove('hidden');
+            if (!member) {
+                container.innerHTML = `<p class="text-xs text-stone-400 text-center py-4">Kode klaim atau member tidak ditemukan.</p>`;
+                return;
+            }
+
+            renderClaimMemberCard(member);
+        }
+
+        function clearClaimSearch() {
+            const input = document.getElementById('claimSearchInput');
+            if (input) input.value = '';
+            handleClaimSearch('');
+        }
+
+        function renderClaimMemberCard(member) {
+            const container = document.getElementById('claimResultContainer');
+            const menus = appState.settings.rewardMenus || [];
+
+            const menusHtml = menus.map(menu => {
+                const req = Number(menu.stampsRequired) || 10;
+                const canClaim = member.stamps >= req;
+                return `
+                    <div class="p-3.5 rounded-2xl border ${canClaim ? 'bg-amber-50/70 border-amber-300' : 'bg-stone-50 border-stone-200 opacity-70'} flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="text-2xl shrink-0">${menu.icon || '🎁'}</span>
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm font-extrabold text-stone-900 truncate">${menu.name}</p>
+                                <p class="text-[11px] font-bold text-amber-800">Butuh ${req} Stempel</p>
+                            </div>
+                        </div>
+                        <button type="button" ${canClaim ? '' : 'disabled'} onclick="redeemMemberReward('${member.id}', '${menu.id}')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition ${
+                            canClaim
+                                ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-xs'
+                                : 'bg-stone-200 text-stone-400 cursor-not-allowed'
+                        }">
+                            ${canClaim ? 'Tukar Hadiah' : 'Kurang'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                ${buildLoyaltyCardHtml(member, true)}
+                <div class="space-y-2">
+                    <p class="text-xs font-extrabold text-stone-700">Pilih Menu Hadiah untuk Ditukarkan:</p>
+                    ${menusHtml}
+                </div>
+            `;
+            refreshIcons();
+        }
+
+        function redeemMemberReward(memberId, rewardMenuId) {
+            const member = appState.members.find(m => m.id === memberId);
+            const menu = (appState.settings.rewardMenus || []).find(r => r.id === rewardMenuId);
+            if (!member || !menu) return;
+
+            const req = Number(menu.stampsRequired) || 10;
+            if (member.stamps < req) {
+                showToast('Stempel member belum mencukupi untuk hadiah ini.', 'error');
+                return;
+            }
+
+            const usedCode = member.claimCode || generateClaimCode(member.name);
+            member.stamps = Math.max(0, member.stamps - req);
+            member.totalRedeemed = (Number(member.totalRedeemed) || 0) + 1;
+            member.claimCode = '';
+            syncMemberClaimCode(member);
+
+            appState.rewardLogs.unshift({
+                id: 'CLM-' + Date.now().toString().slice(-4),
+                memberId: member.id,
+                memberName: member.name,
+                rewardName: menu.name,
+                stampsUsed: req,
+                claimCode: usedCode,
+                branch: appState.activeBranch,
+                timestamp: getNowDateTimeString()
+            });
+
+            saveState(true);
+            updateHomeDashboardStats();
+            renderClaimMemberCard(member);
+            showToast(`Hadiah "${menu.name}" berhasil ditukar untuk ${member.name}!`, 'success');
+
+            const msg = compileWaMessage(appState.settings.waTemplates.redeem, member, {
+                rewardName: menu.name,
+                claimCode: usedCode
+            });
+            openWaPreviewModal(member, msg);
+        }
+
+        /* =================================================================== */
+        /* TAB 3: PENDAFTARAN MEMBER BARU & EKSPOR KARTU PNG                   */
+        /* =================================================================== */
+        function registerNewMember(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('newMemberName');
+            const phoneInput = document.getElementById('newMemberPhone');
+            const initStampsInput = document.getElementById('newMemberInitialStamps');
+
+            const name = nameInput.value.trim();
+            const phone = normalizePhoneTo62(phoneInput.value);
+            const initStamps = parseInt(initStampsInput.value, 10) || 0;
+
+            if (!name || phone.length < 9) {
+                showToast('Isi nama lengkap dan nomor WhatsApp yang valid!', 'error');
+                return;
+            }
+
+            const existingPhone = appState.members.find(m => m.phone === phone);
+            if (existingPhone) {
+                showToast(`Nomor WA sudah terdaftar atas nama ${existingPhone.name} (${existingPhone.id}).`, 'error');
+                return;
+            }
+
+            const nextNum = 1001 + appState.members.length + Math.floor(Math.random() * 89);
+            const newId = `SMD-${nextNum}`;
+
+            const newMember = {
+                id: newId,
+                name: name,
+                phone: phone,
+                stamps: initStamps,
+                totalTransactions: 0,
+                totalSpend: 0,
+                totalRedeemed: 0,
+                joinDate: getTodayFormattedDate(),
+                branch: appState.activeBranch,
+                claimCode: ''
+            };
+            syncMemberClaimCode(newMember);
+
+            appState.members.unshift(newMember);
+            lastRegisteredMemberId = newMember.id;
+            saveState(true);
+            updateHomeDashboardStats();
+
+            nameInput.value = '';
+            phoneInput.value = '';
+            initStampsInput.value = '0';
+
+            document.getElementById('newlyRegisteredIdText').textContent = newMember.id;
+            document.getElementById('newlyRegisteredCardPreview').innerHTML = buildLoyaltyCardHtml(newMember, false);
+            document.getElementById('newlyRegisteredCardBox').classList.remove('hidden');
+            refreshIcons();
+
+            showToast(`Member baru ${newMember.name} (${newMember.id}) berhasil terdaftar!`, 'success');
+        }
+
+        function copyNewMemberId() {
+            const idText = document.getElementById('newlyRegisteredIdText')?.textContent || '';
+            if (!idText) return;
+            copyTextFallback(idText);
+            showToast(`ID Member ${idText} disalin!`, 'success');
+        }
+
+        function sendNewMemberTextWa() {
+            const member = appState.members.find(m => m.id === lastRegisteredMemberId);
+            if (!member) return;
+            const msg = compileWaMessage(appState.settings.waTemplates.welcome, member);
+            openWaPreviewModal(member, msg);
+        }
+
+        function sendNewMemberImageWa() {
+            const member = appState.members.find(m => m.id === lastRegisteredMemberId);
+            if (!member) return;
+            const dataUrl = renderLoyaltyCardToCanvas(member);
+            const link = document.createElement('a');
+            link.download = `Kartu-Member-${member.id}.png`;
+            link.href = dataUrl;
+            link.click();
+            showToast('Kartu PNG diunduh! Siap dilampirkan ke WhatsApp.', 'success');
+            sendNewMemberTextWa();
+        }
+
+        function renderLoyaltyCardToCanvas(member) {
+            const s = appState.settings;
+            const canvas = document.createElement('canvas');
+            canvas.width = 900;
+            canvas.height = 540;
+            const ctx = canvas.getContext('2d');
+
+            const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            grad.addColorStop(0, s.cardColorPrimary || '#991b1b');
+            grad.addColorStop(1, s.cardColorSecondary || '#d97706');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.font = 'bold 22px sans-serif';
+            ctx.fillText(s.brandName.toUpperCase(), 48, 64);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 42px sans-serif';
+            ctx.fillText(member.name, 48, 124);
+
+            ctx.fillStyle = 'rgba(255,255,255,0.9)';
+            ctx.font = 'bold 26px monospace';
+            ctx.fillText(`${member.id}  •  +${member.phone}`, 48, 168);
+
+            const maxSlots = Math.max(1, Number(s.maxStampsCard) || 10);
+            const cols = maxSlots <= 6 ? 6 : 5;
+            const rows = Math.ceil(maxSlots / cols);
+            const boxW = Math.floor((canvas.width - 96 - (cols - 1) * 16) / cols);
+            const boxH = Math.min(110, Math.floor((260 - (rows - 1) * 16) / rows));
+
+            for (let i = 0; i < maxSlots; i++) {
+                const r = Math.floor(i / cols);
+                const c = i % cols;
+                const x = 48 + c * (boxW + 16);
+                const y = 215 + r * (boxH + 16);
+                const filled = i < member.stamps;
+
+                ctx.fillStyle = filled ? '#ffffff' : 'rgba(0,0,0,0.22)';
+                ctx.beginPath();
+                ctx.roundRect(x, y, boxW, boxH, 18);
+                ctx.fill();
+
+                ctx.fillStyle = filled ? '#b91c1c' : 'rgba(255,255,255,0.55)';
+                ctx.font = 'bold 30px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(filled ? '★' : String(i + 1), x + boxW / 2, y + boxH / 2);
+            }
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.font = 'bold 22px sans-serif';
+            ctx.fillText(`Total Stempel: ${member.stamps} / ${maxSlots}`, 48, 502);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        /* =================================================================== */
+        /* TAB 4: DATABASE MEMBER & RIWAYAT TERPISAH (MINIMALIS)               */
+        /* =================================================================== */
+        function switchDatabaseSubTab(subTab) {
+            activeDbSubTab = subTab;
+            const map = {
+                members: ['dbSubBtnMembers', 'dbPanelMembers'],
+                transactions: ['dbSubBtnTransactions', 'dbPanelTransactions'],
+                rewards: ['dbSubBtnRewards', 'dbPanelRewards']
+            };
+            Object.keys(map).forEach(k => {
+                const [btnId, panelId] = map[k];
+                const btn = document.getElementById(btnId);
+                const panel = document.getElementById(panelId);
+                const active = k === subTab;
+                btn.classList.toggle('bg-white', active);
+                btn.classList.toggle('text-stone-900', active);
+                btn.classList.toggle('shadow-2xs', active);
+                btn.classList.toggle('text-stone-600', !active);
+                panel.classList.toggle('hidden', !active);
+            });
+            renderDatabaseTab();
+        }
+
+        function renderDatabaseTab() {
+            const filter = (document.getElementById('dbUnifiedFilterInput')?.value || '').trim().toLowerCase();
+
+            document.getElementById('dbCountMembers').textContent = appState.members.length;
+            document.getElementById('dbCountTx').textContent = appState.transactions.length;
+            document.getElementById('dbCountRewards').textContent = appState.rewardLogs.length;
+
+            // 1. Database Member
+            const filteredMembers = appState.members.filter(m =>
+                !filter ||
+                m.name.toLowerCase().includes(filter) ||
+                m.id.toLowerCase().includes(filter) ||
+                m.phone.includes(filter)
+            );
+
+            const tbody = document.getElementById('dbMembersTableBody');
+            if (filteredMembers.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-stone-400">Tidak ada data member.</td></tr>`;
+            } else {
+                tbody.innerHTML = filteredMembers.map(m => `
+                    <tr class="hover:bg-stone-50/80 transition">
+                        <td class="py-2.5 px-3.5">
+                            <p class="font-extrabold text-stone-900 leading-tight">${m.name}</p>
+                            <p class="text-[11px] font-mono text-stone-400">${m.id} • +${m.phone}</p>
+                        </td>
+                        <td class="py-2.5 px-3 text-[11px] text-stone-500 whitespace-nowrap">
+                            ${m.joinDate || '-'}
+                        </td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-md bg-amber-100/80 text-amber-900 font-extrabold text-[11px]">
+                                ${m.stamps}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                            <p class="font-extrabold text-stone-800">${formatRupiah(m.totalSpend || 0)}</p>
+                            <p class="text-[10px] text-stone-400">${m.totalTransactions || 0}x trx</p>
+                        </td>
+                        <td class="py-2.5 px-3.5 text-right whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-extrabold text-[11px]">
+                                ${m.totalRedeemed || 0}x Tukar Hadiah
+                            </span>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            // 2. Riwayat Transaksi
+            const filteredTx = appState.transactions.filter(tx =>
+                !filter ||
+                tx.memberName.toLowerCase().includes(filter) ||
+                tx.memberId.toLowerCase().includes(filter) ||
+                tx.branch.toLowerCase().includes(filter)
+            );
+
+            const txList = document.getElementById('dbTransactionsList');
+            if (filteredTx.length === 0) {
+                txList.innerHTML = `<p class="text-xs text-stone-400 py-8 text-center">Belum ada riwayat transaksi.</p>`;
+            } else {
+                txList.innerHTML = filteredTx.map(tx => `
+                    <div class="px-4 py-2.5 hover:bg-stone-50/80 flex items-center justify-between gap-3 transition">
+                        <div class="min-w-0">
+                            <p class="text-xs font-extrabold text-stone-900 truncate">
+                                ${tx.memberName} <span class="font-mono font-normal text-stone-400">(${tx.memberId})</span>
+                            </p>
+                            <p class="text-[11px] text-stone-400 truncate">${tx.timestamp} • ${tx.branch}</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <p class="text-xs font-extrabold text-stone-900">${formatRupiah(tx.amount)}</p>
+                            <span class="text-[11px] font-extrabold text-emerald-600">+${tx.earnedStamps} stempel</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // 3. Riwayat Penukaran Hadiah
+            const filteredRewards = appState.rewardLogs.filter(log =>
+                !filter ||
+                log.memberName.toLowerCase().includes(filter) ||
+                log.memberId.toLowerCase().includes(filter) ||
+                log.rewardName.toLowerCase().includes(filter) ||
+                (log.claimCode && log.claimCode.toLowerCase().includes(filter))
+            );
+
+            const rwList = document.getElementById('dbRewardsList');
+            if (filteredRewards.length === 0) {
+                rwList.innerHTML = `<p class="text-xs text-stone-400 py-8 text-center">Belum ada riwayat penukaran hadiah.</p>`;
+            } else {
+                rwList.innerHTML = filteredRewards.map(log => `
+                    <div class="px-4 py-2.5 hover:bg-stone-50/80 flex items-center justify-between gap-3 transition">
+                        <div class="min-w-0">
+                            <p class="text-xs font-extrabold text-stone-900 truncate">${log.rewardName}</p>
+                            <p class="text-[11px] text-stone-500 truncate">
+                                ${log.memberName} <span class="font-mono text-stone-400">(${log.claimCode})</span> • ${log.timestamp}
+                            </p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-md bg-amber-100/80 text-amber-900 text-[11px] font-extrabold shrink-0">
+                            -${log.stampsUsed} stempel
+                        </span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        /* =================================================================== */
+        /* MODAL & TEMPLATE WHATSAPP                                           */
+        /* =================================================================== */
+        function compileWaMessage(template, member, extra = {}) {
+            const s = appState.settings;
+            const minReq = getMinRewardStamps();
+            const claimInfo = member.stamps >= minReq && member.claimCode
+                ? `\n🎁 *SELAMAT!* Stempel cukup untuk tukar hadiah.\n🎟️ Kode Klaim: *${member.claimCode}*`
+                : `\nKumpulkan ${Math.max(0, minReq - member.stamps)} stempel lagi untuk klaim menu gratis!`;
+
+            return String(template || '')
+                .replace(/\{BRAND_NAME\}/g, s.brandName)
+                .replace(/\{MEMBER_NAME\}/g, member.name)
+                .replace(/\{MEMBER_ID\}/g, member.id)
+                .replace(/\{BRANCH\}/g, appState.activeBranch)
+                .replace(/\{AMOUNT\}/g, extra.amount || '')
+                .replace(/\{EARNED_STAMPS\}/g, extra.earnedStamps !== undefined ? String(extra.earnedStamps) : '0')
+                .replace(/\{CURRENT_STAMPS\}/g, String(member.stamps))
+                .replace(/\{TARGET_STAMPS\}/g, String(s.maxStampsCard))
+                .replace(/\{STAMP_GRID\}/g, buildAsciiStampGrid(member.stamps, s.maxStampsCard))
+                .replace(/\{CLAIM_INFO\}/g, claimInfo)
+                .replace(/\{REWARD_NAME\}/g, extra.rewardName || '')
+                .replace(/\{CLAIM_CODE\}/g, extra.claimCode || member.claimCode || '-');
+        }
+
+        function openWaPreviewModal(member, messageText) {
+            document.getElementById('waModalRecipientInfo').textContent = `${member.name} (+${member.phone})`;
+            document.getElementById('waModalMessageText').value = messageText;
+            const waUrl = `https://wa.me/${member.phone}?text=${encodeURIComponent(messageText)}`;
+            document.getElementById('waModalDirectLink').href = waUrl;
+            document.getElementById('waPreviewModal').classList.remove('hidden');
+            refreshIcons();
+        }
+
+        function closeWaPreviewModal() {
+            document.getElementById('waPreviewModal').classList.add('hidden');
+        }
+
+        function copyTextFallback(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        function copyWaModalMessage() {
+            const text = document.getElementById('waModalMessageText').value;
+            copyTextFallback(text);
+            showToast('Pesan WhatsApp berhasil disalin!', 'success');
+        }
+
+        /* =================================================================== */
+        /* PENGATURAN ADMIN (PIN, ATURAN, MENU HADIAH, BRANDING, WA & MEMBER)   */
+        /* =================================================================== */
+        function openAdminSettings() {
+            closeLeftSidebar();
+            if (isAdminUnlocked) {
+                switchTab('settings');
+                return;
+            }
+            const input = document.getElementById('adminPinInput');
+            input.value = '';
+            document.getElementById('adminPinModal').classList.remove('hidden');
+            setTimeout(() => input.focus(), 100);
+        }
+
+        function closeAdminPinModal() {
+            document.getElementById('adminPinModal').classList.add('hidden');
+        }
+
+        function verifyAdminPin() {
+            const val = document.getElementById('adminPinInput').value.trim();
+            if (val === appState.adminPin) {
+                isAdminUnlocked = true;
+                closeAdminPinModal();
+                switchTab('settings');
+                showToast('Mode Admin aktif.', 'success');
+            } else {
+                showToast('PIN Admin salah!', 'error');
+            }
+        }
+
+        function lockAndExitAdminSettings() {
+            isAdminUnlocked = false;
+            switchTab('beranda');
+            showToast('Pengaturan Admin dikunci kembali.', 'info');
+        }
+
+        function switchSettingsSubTab(sub) {
+            activeSettingsSubTab = sub;
+            const map = {
+                rules: ['setSubBtnRules', 'settings-sub-rules'],
+                branding: ['setSubBtnBranding', 'settings-sub-branding'],
+                whatsapp: ['setSubBtnWhatsapp', 'settings-sub-whatsapp'],
+                branches: ['setSubBtnBranches', 'settings-sub-branches'],
+                members: ['setSubBtnMembers', 'settings-sub-members']
+            };
+            Object.keys(map).forEach(k => {
+                const [btnId, secId] = map[k];
+                const btn = document.getElementById(btnId);
+                const sec = document.getElementById(secId);
+                const active = k === sub;
+                btn.classList.toggle('bg-chili-600', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('bg-white', !active);
+                btn.classList.toggle('text-stone-700', !active);
+                sec.classList.toggle('hidden', !active);
+            });
+            if (sub === 'branding') livePreviewBranding();
+            if (sub === 'members') renderAdminMemberDatabase();
+        }
+
+        function populateSettingsForms() {
+            const s = appState.settings;
+            document.getElementById('setMinSpendPerStamp').value = s.minSpendPerStamp;
+            document.getElementById('setMaxStampsCard').value = s.maxStampsCard;
+            renderAdminRewardMenuList();
+
+            document.getElementById('setBrandName').value = s.brandName;
+            document.getElementById('setCardTagline').value = s.cardTagline;
+            document.getElementById('setCardColorPrimary').value = s.cardColorPrimary;
+            document.getElementById('setCardColorSecondary').value = s.cardColorSecondary;
+            livePreviewBranding();
+
+            document.getElementById('setWaTxTemplate').value = s.waTemplates.tx;
+            document.getElementById('setWaWelcomeTemplate').value = s.waTemplates.welcome;
+            document.getElementById('setWaRedeemTemplate').value = s.waTemplates.redeem;
+            renderWaVariableChips();
+
+            renderSettingsBranches();
+            renderAdminMemberDatabase();
+        }
+
+        function saveRulesSettings() {
+            const minSpend = parseInt(document.getElementById('setMinSpendPerStamp').value, 10) || 50000;
+            const maxCard = parseInt(document.getElementById('setMaxStampsCard').value, 10) || 10;
+            appState.settings.minSpendPerStamp = Math.max(1000, minSpend);
+            appState.settings.maxStampsCard = Math.min(20, Math.max(3, maxCard));
+            saveState(true);
+            renderHeaderAndBranches();
+            showToast('Aturan stempel berhasil disimpan!', 'success');
+        }
+
+        function renderAdminRewardMenuList() {
+            const list = document.getElementById('adminRewardMenuList');
+            const menus = appState.settings.rewardMenus || [];
+            if (menus.length === 0) {
+                list.innerHTML = `<p class="text-xs text-stone-400">Belum ada menu hadiah.</p>`;
+                return;
+            }
+            list.innerHTML = menus.map((item, idx) => `
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-3 rounded-2xl bg-stone-50 border border-stone-200 items-center">
+                    <div class="sm:col-span-2">
+                        <input type="text" value="${item.icon || '🎁'}" onchange="updateRewardMenuItem(${idx}, 'icon', this.value)" class="w-full px-2 py-2 rounded-xl bg-white border border-stone-200 text-center text-base font-bold">
+                    </div>
+                    <div class="sm:col-span-6">
+                        <input type="text" value="${item.name}" onchange="updateRewardMenuItem(${idx}, 'name', this.value)" class="w-full px-3 py-2 rounded-xl bg-white border border-stone-200 text-xs sm:text-sm font-bold">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <input type="number" min="1" max="50" value="${item.stampsRequired}" onchange="updateRewardMenuItem(${idx}, 'stampsRequired', this.value)" class="w-full px-2.5 py-2 rounded-xl bg-white border border-stone-200 text-xs sm:text-sm font-bold">
+                    </div>
+                    <div class="sm:col-span-2 text-right">
+                        <button type="button" onclick="deleteRewardMenuItem(${idx})" class="w-full py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-extrabold transition">
+                            Hapus
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addRewardMenuItem() {
+            const icon = document.getElementById('newRewardIcon').value.trim() || '🎁';
+            const name = document.getElementById('newRewardName').value.trim();
+            const stamps = parseInt(document.getElementById('newRewardStamps').value, 10) || 10;
+
+            if (!name) {
+                showToast('Isi nama menu hadiah terlebih dahulu!', 'error');
+                return;
+            }
+
+            appState.settings.rewardMenus.push({
+                id: 'RWD-' + Date.now(),
+                icon: icon,
+                name: name,
+                stampsRequired: Math.max(1, stamps)
+            });
+            appState.members.forEach(syncMemberClaimCode);
+            saveState(true);
+
+            document.getElementById('newRewardName').value = '';
+            renderAdminRewardMenuList();
+            showToast(`Menu hadiah "${name}" ditambahkan!`, 'success');
+        }
+
+        function updateRewardMenuItem(index, field, value) {
+            const item = appState.settings.rewardMenus[index];
+            if (!item) return;
+            if (field === 'stampsRequired') {
+                item.stampsRequired = Math.max(1, parseInt(value, 10) || 1);
+            } else {
+                item[field] = String(value || '').trim();
+            }
+            appState.members.forEach(syncMemberClaimCode);
+            saveState(true);
+            showToast('Perubahan menu hadiah disimpan.', 'success');
+        }
+
+        function deleteRewardMenuItem(index) {
+            if (appState.settings.rewardMenus.length <= 1) {
+                showToast('Minimal harus ada 1 menu hadiah aktif.', 'error');
+                return;
+            }
+            appState.settings.rewardMenus.splice(index, 1);
+            appState.members.forEach(syncMemberClaimCode);
+            saveState(true);
+            renderAdminRewardMenuList();
+            showToast('Menu hadiah dihapus.', 'info');
+        }
+
+        function livePreviewBranding() {
+            const previewContainer = document.getElementById('brandingLiveCardPreview');
+            if (!previewContainer) return;
+            const tempSettings = {
+                ...appState.settings,
+                brandName: document.getElementById('setBrandName')?.value || appState.settings.brandName,
+                cardTagline: document.getElementById('setCardTagline')?.value || appState.settings.cardTagline,
+                cardColorPrimary: document.getElementById('setCardColorPrimary')?.value || appState.settings.cardColorPrimary,
+                cardColorSecondary: document.getElementById('setCardColorSecondary')?.value || appState.settings.cardColorSecondary
+            };
+            const prevBackup = appState.settings;
+            appState.settings = tempSettings;
+            previewContainer.innerHTML = buildLoyaltyCardHtml({
+                id: 'SMD-8888',
+                name: 'Contoh Pelanggan',
+                phone: '6281234567890',
+                stamps: 7,
+                claimCode: 'C8H4K2NT'
+            }, false);
+            appState.settings = prevBackup;
+        }
+
+        function compressImageDataUrl(file, maxW, callback) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    const scale = Math.min(1, maxW / img.width);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    callback(canvas.toDataURL('image/jpeg', 0.78));
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleBrandingImageUpload(event, key) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            compressImageDataUrl(file, key === 'logoDataUrl' ? 240 : 800, dataUrl => {
+                appState.settings[key] = dataUrl;
+                saveState(true);
+                renderHeaderAndBranches();
+                livePreviewBranding();
+                showToast('Gambar berhasil diunggah & dioptimalkan!', 'success');
+            });
+        }
+
+        function clearBrandingAsset(key) {
+            appState.settings[key] = '';
+            saveState(true);
+            renderHeaderAndBranches();
+            livePreviewBranding();
+            showToast('Gambar dihapus.', 'info');
+        }
+
+        function saveBrandingSettings() {
+            appState.settings.brandName = document.getElementById('setBrandName').value.trim() || 'Warung Sambal Samuda Nusantara';
+            appState.settings.cardTagline = document.getElementById('setCardTagline').value.trim() || 'Kartu Stempel Pelanggan Setia';
+            appState.settings.cardColorPrimary = document.getElementById('setCardColorPrimary').value;
+            appState.settings.cardColorSecondary = document.getElementById('setCardColorSecondary').value;
+            saveState(true);
+            renderHeaderAndBranches();
+            livePreviewBranding();
+            showToast('Tampilan & identitas kartu disimpan!', 'success');
+        }
+
+        function renderWaVariableChips() {
+            const vars = ['{BRAND_NAME}', '{MEMBER_NAME}', '{MEMBER_ID}', '{BRANCH}', '{AMOUNT}', '{EARNED_STAMPS}', '{CURRENT_STAMPS}', '{TARGET_STAMPS}', '{STAMP_GRID}', '{CLAIM_INFO}', '{REWARD_NAME}', '{CLAIM_CODE}'];
+            document.getElementById('waVariableChipsContainer').innerHTML = vars.map(v =>
+                `<button type="button" onclick="insertWaVariable('${v}')" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 font-mono text-[11px] font-bold text-stone-700">${v}</button>`
+            ).join('');
+        }
+
+        function setActiveWaTextarea(id) {
+            activeWaTextareaId = id;
+        }
+
+        function insertWaVariable(variable) {
+            const ta = document.getElementById(activeWaTextareaId);
+            if (!ta) return;
+            const start = ta.selectionStart || 0;
+            const end = ta.selectionEnd || 0;
+            ta.value = ta.value.slice(0, start) + variable + ta.value.slice(end);
+            ta.focus();
+        }
+
+        function saveWaTemplatesSettings() {
+            appState.settings.waTemplates.tx = document.getElementById('setWaTxTemplate').value;
+            appState.settings.waTemplates.welcome = document.getElementById('setWaWelcomeTemplate').value;
+            appState.settings.waTemplates.redeem = document.getElementById('setWaRedeemTemplate').value;
+            saveState(true);
+            showToast('Template WhatsApp berhasil disimpan!', 'success');
+        }
+
+        function resetWaTemplatesToDefault() {
+            appState.settings.waTemplates = { ...DEFAULT_WA_TEMPLATES };
+            saveState(true);
+            populateSettingsForms();
+            showToast('Template WA dikembalikan ke default.', 'info');
+        }
+
+        function renderSettingsBranches() {
+            const list = document.getElementById('settingsBranchesList');
+            list.innerHTML = appState.settings.branches.map((b, i) => `
+                <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200">
+                    <span class="text-xs font-extrabold text-stone-800">${b}</span>
+                    ${appState.settings.branches.length > 1 ? `<button type="button" onclick="deleteBranch(${i})" class="text-xs font-bold text-red-600 hover:underline">Hapus</button>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function addNewBranch() {
+            const input = document.getElementById('newBranchNameInput');
+            const name = input.value.trim();
+            if (!name) return;
+            appState.settings.branches.push(name);
+            input.value = '';
+            saveState(true);
+            renderSettingsBranches();
+            renderHeaderAndBranches();
+            showToast(`Cabang "${name}" ditambahkan!`, 'success');
+        }
+
+        function deleteBranch(index) {
+            const removed = appState.settings.branches.splice(index, 1)[0];
+            if (appState.activeBranch === removed) {
+                appState.activeBranch = appState.settings.branches[0];
+            }
+            saveState(true);
+            renderSettingsBranches();
+            renderHeaderAndBranches();
+            showToast(`Cabang "${removed}" dihapus.`, 'info');
+        }
+
+        function saveNewAdminPin() {
+            const pin = document.getElementById('newAdminPinInput').value.trim();
+            if (pin.length < 4) {
+                showToast('PIN minimal 4 digit.', 'error');
+                return;
+            }
+            appState.adminPin = pin;
+            document.getElementById('newAdminPinInput').value = '';
+            saveState(true);
+            showToast('PIN Admin berhasil diperbarui!', 'success');
+        }
+
+        function resetDemoData() {
+            localStorage.removeItem(STORAGE_KEY);
+            appState = createDefaultState();
+            saveState(true);
+            renderHeaderAndBranches();
+            updateHomeDashboardStats();
+            populateSettingsForms();
+            showToast('Data demo berhasil direset ulang.', 'info');
+        }
+
+        /* =================================================================== */
+        /* KELOLA & HAPUS MEMBER DI PENGATURAN ADMIN                           */
+        /* =================================================================== */
+        function renderAdminMemberDatabase() {
+            const q = (document.getElementById('adminMemberSearchInput')?.value || '').trim().toLowerCase();
+            const list = document.getElementById('adminMemberDatabaseList');
+            const filtered = appState.members.filter(m =>
+                !q ||
+                m.name.toLowerCase().includes(q) ||
+                m.id.toLowerCase().includes(q) ||
+                m.phone.includes(q)
+            );
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<p class="text-xs text-stone-400 text-center py-4">Tidak ada member yang cocok.</p>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(m => `
+                <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs sm:text-sm font-extrabold text-stone-900">${m.name} <span class="font-mono text-xs text-stone-500">(${m.id})</span></p>
+                        <p class="text-[11px] text-stone-500">+${m.phone} • Join: ${m.joinDate || '-'} • ${m.totalTransactions || 0}x Transaksi (${formatRupiah(m.totalSpend || 0)})</p>
+                    </div>
+                    <div class="flex items-center gap-2 self-end sm:self-auto">
+                        <button type="button" onclick="adjustMemberStamps('${m.id}', -1)" class="w-8 h-8 rounded-xl bg-white border border-stone-300 font-extrabold text-stone-700 hover:bg-stone-100">-</button>
+                        <span class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-900 text-xs font-extrabold min-w-[76px] text-center">${m.stamps} Stempel</span>
+                        <button type="button" onclick="adjustMemberStamps('${m.id}', 1)" class="w-8 h-8 rounded-xl bg-white border border-stone-300 font-extrabold text-stone-700 hover:bg-stone-100">+</button>
+                        <button type="button" onclick="requestDeleteMember('${m.id}')" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-extrabold ml-1">
+                            Hapus
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function adjustMemberStamps(memberId, delta) {
+            const member = appState.members.find(m => m.id === memberId);
+            if (!member) return;
+            member.stamps = Math.max(0, (Number(member.stamps) || 0) + delta);
+            syncMemberClaimCode(member);
+            saveState(true);
+            renderAdminMemberDatabase();
+            updateHomeDashboardStats();
+            if (selectedMemberId === memberId) renderSelectedMemberCard();
+            showToast(`Stempel ${member.name} diperbarui menjadi ${member.stamps}.`, 'info');
+        }
+
+        function requestDeleteMember(memberId) {
+            const member = appState.members.find(m => m.id === memberId);
+            if (!member) return;
+            pendingDeleteMemberId = memberId;
+            document.getElementById('adminDeleteConfirmText').textContent = `Hapus permanen member "${member.name}" (${member.id}) dari database?`;
+            document.getElementById('adminDeleteConfirmBar').classList.remove('hidden');
+        }
+
+        function cancelDeleteMember() {
+            pendingDeleteMemberId = null;
+            document.getElementById('adminDeleteConfirmBar').classList.add('hidden');
+        }
+
+        function confirmDeleteMember() {
+            if (!pendingDeleteMemberId) return;
+            const idx = appState.members.findIndex(m => m.id === pendingDeleteMemberId);
+            if (idx !== -1) {
+                const removed = appState.members.splice(idx, 1)[0];
+                if (selectedMemberId === removed.id) {
+                    selectedMemberId = null;
+                    renderSelectedMemberCard();
+                }
+                saveState(true);
+                updateHomeDashboardStats();
+                renderAdminMemberDatabase();
+                showToast(`Member "${removed.name}" telah dihapus.`, 'success');
+            }
+            cancelDeleteMember();
+        }
+
+        /* =================================================================== */
+        /* INISIALISASI SAAT HALAMAN DIMUAT                                    */
+        /* =================================================================== */
+        window.renderHeaderAndBranches = renderHeaderAndBranches;
+
+        window.onload = function () {
+            try {
+                renderHeaderAndBranches();
+                updateHomeDashboardStats();
+                updateRuleHintBadge();
+                switchTab(appState.activeTab || 'beranda');
+                refreshIcons();
+                initFirebaseRealtimeSync();
+            } catch (err) {
+                console.error('Initialization error:', err);
+            }
+        };
+    </script>
+</body>
+</html>
